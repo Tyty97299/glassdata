@@ -1,5 +1,21 @@
 import Foundation
 
+/// What the carrier showed, and what the app counted at that moment. The raw data stays as it is.
+struct UsageAnchor: Codable, Equatable, Sendable {
+    var date: Date
+    var carrierBytes: UInt64
+    var appBytes: UInt64
+
+    var offset: Int64 {
+        Int64(clamping: carrierBytes) - Int64(clamping: appBytes)
+    }
+
+    /// The total to show: the counted figure plus the difference to the carrier.
+    func adjusted(_ counted: UInt64) -> UInt64 {
+        UInt64(max(0, Int64(clamping: counted) + offset))
+    }
+}
+
 /// Everything the app stores, saved as one JSON blob.
 struct TrackerState: Codable, Sendable {
     var plan: Plan? = nil
@@ -11,6 +27,8 @@ struct TrackerState: Codable, Sendable {
     var isTrackingEnabled: Bool = true
     /// Every local alert and its switches.
     var notifications: NotificationSettings = NotificationSettings()
+    /// The owner's carrier figure, with the time it was typed. Both totals stay visible.
+    var anchor: UsageAnchor? = nil
     /// System, Light or Dark. System follows the iPhone.
     var appearance: Appearance = .system
     var isOnboardingComplete: Bool = false
@@ -41,6 +59,7 @@ struct TrackerState: Codable, Sendable {
          lastReadAt: Date? = nil,
          isTrackingEnabled: Bool = true,
          notifications: NotificationSettings = NotificationSettings(),
+         anchor: UsageAnchor? = nil,
          appearance: Appearance = .system,
          isOnboardingComplete: Bool = false,
          installedAt: Date = Date()) {
@@ -51,6 +70,7 @@ struct TrackerState: Codable, Sendable {
         self.lastReadAt = lastReadAt
         self.isTrackingEnabled = isTrackingEnabled
         self.notifications = notifications
+        self.anchor = anchor
         self.appearance = appearance
         self.isOnboardingComplete = isOnboardingComplete
         self.installedAt = installedAt
@@ -88,6 +108,7 @@ struct TrackerState: Codable, Sendable {
             notifications = upgraded.normalized
         }
 
+        anchor = try container.decodeIfPresent(UsageAnchor.self, forKey: .anchor)
         appearance = try container.decodeIfPresent(Appearance.self, forKey: .appearance) ?? .system
         isOnboardingComplete = try container.decodeIfPresent(Bool.self, forKey: .isOnboardingComplete) ?? false
         installedAt = try container.decodeIfPresent(Date.self, forKey: .installedAt) ?? Date()
@@ -107,7 +128,7 @@ struct TrackerState: Codable, Sendable {
     /// The old names stay out of the file; the settings above are the single source.
     private enum CodingKeys: String, CodingKey {
         case plan, current, history, lastReadings, lastReadAt, isTrackingEnabled
-        case notifications, appearance, isOnboardingComplete, installedAt
+        case notifications, anchor, appearance, isOnboardingComplete, installedAt
         case minutes, hours, sampleCount, foregroundSeconds, trackingStartedAt
         case lifetimeMobile, lifetimeWifi, lifetimeReceived, lifetimeSent
         case peakRateBytesPerSecond, peakRateDay
