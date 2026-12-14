@@ -15,14 +15,14 @@ struct DiagnosticsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: Theme.Space.gutter) {
                     readCard
                     relevantCard
                     othersCard
                     footnote
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+                .padding(.horizontal, Theme.Space.screen)
+                .padding(.vertical, Theme.Space.medium)
             }
             .scrollIndicators(.hidden)
             .navigationTitle("Diagnostics")
@@ -62,7 +62,7 @@ struct DiagnosticsView: View {
 
             Text("Updates once a second while this screen is open.")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
         }
     }
 
@@ -71,12 +71,12 @@ struct DiagnosticsView: View {
             if snapshot.relevant.isEmpty {
                 Text("None found yet.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(snapshot.relevant) { reading in
                     InterfaceRawRow(reading: reading)
                     if reading.id != snapshot.relevant.last?.id {
-                        Divider().overlay(.white.opacity(0.1))
+                        Divider().overlay(Theme.hairline)
                     }
                 }
             }
@@ -84,25 +84,25 @@ struct DiagnosticsView: View {
             HStack {
                 Text("Mobile total")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text(ByteText.full(snapshot.cellularBytes))
-                    .font(.caption.weight(.semibold))
-                    .monospacedDigit()
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(Theme.textPrimary)
             }
             HStack {
                 Text("Wi-Fi total")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text(ByteText.full(snapshot.wifiBytes))
-                    .font(.caption.weight(.semibold))
-                    .monospacedDigit()
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(Theme.textPrimary)
             }
 
             Text("GlassData adds each increase to your period total. A lower number means the counter restarted; only the new value is added.")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -118,13 +118,13 @@ struct DiagnosticsView: View {
                         Spacer()
                         Text(reading.total.formatted())
                             .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 if others.count > 16 {
                     Text("+ \(others.count - 16) more")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.textTertiary)
                 }
             }
         }
@@ -133,9 +133,9 @@ struct DiagnosticsView: View {
     private var footnote: some View {
         Text("These numbers are the phone's own counters since it last started. They are not the carrier's figure.")
             .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Theme.textTertiary)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, Theme.Space.tight)
     }
 
     // MARK: - Live polling
@@ -154,7 +154,7 @@ struct InterfaceRawRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.Space.tight) {
                 Text(reading.name)
                     .font(.subheadline.weight(.semibold).monospaced())
                 if reading.isWifi {
@@ -162,19 +162,19 @@ struct InterfaceRawRow: View {
                 } else if reading.isCellular {
                     tag("Cellular")
                 }
-                Spacer(minLength: 4)
+                Spacer(minLength: Theme.Space.hair)
                 Text(reading.source.rawValue)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.Space.small) {
                 rawPair("in", reading.received)
                 rawPair("out", reading.sent)
                 Spacer(minLength: 0)
                 Text(ByteText.full(reading.total))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                     .monospacedDigit()
             }
         }
@@ -183,10 +183,10 @@ struct InterfaceRawRow: View {
     }
 
     private func rawPair(_ label: String, _ value: UInt64) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Theme.Space.hair) {
             Text(label)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
             Text(value.formatted())
                 .font(.caption.monospacedDigit())
                 .lineLimit(1)
