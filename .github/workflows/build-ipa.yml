@@ -1,0 +1,94 @@
+name: Build unsigned IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build GlassData.ipa
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Draw the app icon
+        run: python3 Tools/make_icon.py
+
+      - name: Build for a generic iOS device without signing
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GlassData.xcodeproj \
+            -scheme GlassData \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee /tmp/xcodebuild.log
+
+      - name: Package Payload into an unsigned IPA
+        id: package
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)
+          echo "App bundle: $APP_PATH"
+          test -n "$APP_PATH"
+          test -d "$APP_PATH"
+          test -d "$APP_PATH/PlugIns/GlassDataWidget.appex"
+          rm -rf Payload GlassData-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload GlassData-unsigned.ipa
+          SIZE=$(stat -f%z GlassData-unsigned.ipa)
+          echo "IPA size in bytes: $SIZE"
+          test "$SIZE" -gt 100000
+          echo "ipa_bytes=$SIZE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassData-unsigned-ipa
+          path: GlassData-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: /tmp/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Attach the IPA to a release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: GlassData 1.0 (unsigned)
+          body: |
+            Unsigned GlassData build, made by GitHub Actions on a macOS runner.
+
+            Install with Sideloadly or AltStore using your own Apple ID. The app
+            is not signed by Apple, so it cannot go on the App Store, and it must
+            be re-signed every 7 days with a free Apple ID.
+          files: GlassData-unsigned.ipa
+          make_latest: true
+          fail_on_unmatched_files: true
