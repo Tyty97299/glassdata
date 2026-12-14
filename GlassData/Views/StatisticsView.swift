@@ -14,6 +14,8 @@ struct StatisticsView: View {
                 header
 
                 if let stats {
+                    AIOverviewCard()
+
                     SectionHeader(title: "Live")
                     SpeedCard(download: store.liveDownloadBytesPerSecond,
                               upload: store.liveUploadBytesPerSecond,
