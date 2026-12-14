@@ -14,6 +14,8 @@
 		AABBCCDD0000000000000023 /* ByteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000021 /* ByteText.swift */; };
 		AABBCCDD0000000000000026 /* AdaptiveColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000025 /* AdaptiveColor.swift */; };
 		AABBCCDD0000000000000027 /* AdaptiveColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000025 /* AdaptiveColor.swift */; };
+		AABBCCDD0000000000000029 /* DeviceSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000028 /* DeviceSampler.swift */; };
+		AABBCCDD000000000000002A /* DeviceSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000028 /* DeviceSampler.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +48,7 @@
 		AABBCCDD000000000000001E /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		AABBCCDD0000000000000021 /* ByteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteText.swift; sourceTree = "<group>"; };
 		AABBCCDD0000000000000025 /* AdaptiveColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveColor.swift; sourceTree = "<group>"; };
+		AABBCCDD0000000000000028 /* DeviceSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSampler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -103,6 +106,7 @@
 			children = (
 				AABBCCDD0000000000000025 /* AdaptiveColor.swift */,
 				AABBCCDD0000000000000021 /* ByteText.swift */,
+				AABBCCDD0000000000000028 /* DeviceSampler.swift */,
 				AABBCCDD000000000000001E /* WidgetSnapshot.swift */,
 			);
 			path = Shared;
@@ -214,6 +218,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AABBCCDD0000000000000026 /* AdaptiveColor.swift in Sources */,
+				AABBCCDD0000000000000029 /* DeviceSampler.swift in Sources */,
 				AABBCCDD000000000000001F /* WidgetSnapshot.swift in Sources */,
 				AABBCCDD0000000000000022 /* ByteText.swift in Sources */,
 			);
@@ -224,6 +229,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AABBCCDD0000000000000027 /* AdaptiveColor.swift in Sources */,
+				AABBCCDD000000000000002A /* DeviceSampler.swift in Sources */,
 				AABBCCDD0000000000000020 /* WidgetSnapshot.swift in Sources */,
 				AABBCCDD0000000000000023 /* ByteText.swift in Sources */,
 			);
@@ -307,9 +313,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassData.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/GlassData-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = GlassData;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -320,7 +327,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -336,9 +343,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassData.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/GlassData-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = GlassData;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -349,7 +357,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -364,7 +372,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassDataWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/GlassDataWidget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -372,7 +380,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -388,7 +396,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassDataWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/GlassDataWidget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -396,7 +404,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
