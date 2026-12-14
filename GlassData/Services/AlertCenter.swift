@@ -2,6 +2,7 @@ import Foundation
 import UserNotifications
 
 /// A firmer sound for a warning, a soft chime for a summary. Both files are local.
+@MainActor
 enum NotificationSounds {
     static let warning = UNNotificationSound(named: UNNotificationSoundName("GlassDataWarning.wav"))
     static let summary = UNNotificationSound(named: UNNotificationSoundName("GlassDataSummary.wav"))
