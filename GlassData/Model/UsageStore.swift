@@ -65,9 +65,7 @@ final class UsageStore {
 
     var isTrackingEnabled: Bool { state.isTrackingEnabled }
 
-    var alertsEnabled: Bool { state.alertsEnabled }
-
-    var alertThresholds: [Int] { state.alertThresholds }
+    var notifications: NotificationSettings { state.notifications }
 
     var appearance: Appearance { state.appearance }
 
@@ -90,11 +88,13 @@ final class UsageStore {
         }
         sample()
         startSamplingLoop()
+        rescheduleNotifications()
     }
 
     func resume() {
         sample()
         startSamplingLoop()
+        rescheduleNotifications()
     }
 
     func suspend() {
@@ -102,7 +102,7 @@ final class UsageStore {
         samplingLoop = nil
         sample(reloadWidgets: true)
         save()
-        AlertCenter.shared.scheduleRenewalReminder(for: state.plan, window: state.current?.window)
+        rescheduleNotifications()
     }
 
     private func startSamplingLoop() {
@@ -141,17 +141,18 @@ final class UsageStore {
         }
 
         if outcome.crossedThresholds.isEmpty == false {
-            let remaining = summary?.remainingBytes
-            for threshold in outcome.crossedThresholds {
-                AlertCenter.shared.notifyThreshold(percent: threshold,
-                                                   remainingBytes: remaining,
-                                                   isUnlimited: plan?.isUnlimited ?? false)
-            }
+            sendLimitAlerts(outcome.crossedThresholds)
         }
+
         // Saved whenever the counters move, and at least every 10 seconds.
         if outcome.hasNewData || now.timeIntervalSince(lastSaveAt) > 10 {
             save()
         }
+
+        checkLiveAlerts()
+        NotificationScheduler.shared.tick(state: state,
+                                          now: now,
+                                          downloadBytesPerSecond: liveDownloadBytesPerSecond)
 
         if reloadWidgets || now.timeIntervalSince(lastWidgetPush) > 60 {
             pushWidgetSnapshot()
@@ -163,6 +164,74 @@ final class UsageStore {
     func refreshNow() {
         Haptics.tap()
         sample(reloadWidgets: true)
+    }
+
+    // MARK: - Alerts
+
+    /// Limit warnings come from the engine, which marks each percentage once per period.
+    private func sendLimitAlerts(_ thresholds: [Int]) {
+        let settings = state.notifications
+        guard settings.isEnabled, settings.limitEnabled else { return }
+        let currentSummary = summary
+        let periodStamp = Int(currentSummary?.window.start.timeIntervalSince1970 ?? 0)
+        for threshold in thresholds {
+            // Quiet hours silence everything except the cap itself.
+            if settings.isQuiet(now), threshold < 100 { continue }
+            let text = NotificationText.limit(percent: threshold, summary: currentSummary)
+            NotificationScheduler.shared.deliverLive(id: "\(NotificationScheduler.shared.prefix)limit.\(threshold).\(periodStamp)",
+                                                     title: text.0,
+                                                     body: text.1,
+                                                     urgent: threshold >= 90)
+        }
+    }
+
+    /// The two alerts that follow the forecast rather than a clock.
+    private func checkLiveAlerts() {
+        guard state.notifications.isEnabled,
+              let plan = state.plan,
+              let currentSummary = summary else { return }
+        var settings = state.notifications
+        guard settings.isQuiet(now) == false else { return }
+
+        let periodStamp = Int(currentSummary.window.start.timeIntervalSince1970)
+
+        if settings.overageEnabled,
+           let cap = plan.capBytes,
+           let hit = currentSummary.capHitDate,
+           hit < currentSummary.window.end,
+           currentSummary.mobileBytes < cap {
+            let id = "overage.\(periodStamp)"
+            if settings.hasFired(id) == false {
+                let over = currentSummary.projectedMobileBytes > cap
+                    ? currentSummary.projectedMobileBytes - cap
+                    : 0
+                let text = NotificationText.overage(hitDate: hit, overBytes: over, capBytes: cap)
+                NotificationScheduler.shared.deliverLive(id: "\(NotificationScheduler.shared.prefix)\(id)",
+                                                         title: text.0,
+                                                         body: text.1,
+                                                         urgent: true)
+                settings.markFired(id, at: now)
+                state.notifications = settings
+                save()
+            }
+        }
+
+        if settings.lowDailyEnabled,
+           let safe = currentSummary.safeDailyBytes,
+           (currentSummary.remainingBytes ?? 0) > 0 {
+            let limit = UInt64(settings.lowDailyMegabytes * 1_000_000)
+            let id = "lowdaily.\(periodStamp)"
+            if safe < limit, settings.hasFired(id) == false {
+                let text = NotificationText.lowDaily(safeBytes: safe, daysLeft: currentSummary.daysLeft)
+                NotificationScheduler.shared.deliverLive(id: "\(NotificationScheduler.shared.prefix)\(id)",
+                                                         title: text.0,
+                                                         body: text.1,
+                                                         urgent: true)
+                settings.markFired(id, at: now)
+                state.notifications = settings
+                save()
+            }
+        }
     }
 
     // MARK: - Setup and settings
@@ -198,7 +267,7 @@ final class UsageStore {
         now = Date()
         save()
         pushWidgetSnapshot()
-        AlertCenter.shared.scheduleRenewalReminder(for: plan, window: state.current?.window)
+        rescheduleNotifications()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -214,17 +283,30 @@ final class UsageStore {
         pushWidgetSnapshot()
     }
 
-    func setAlerts(_ enabled: Bool) {
-        state.alertsEnabled = enabled
-        if enabled {
-            AlertCenter.shared.requestAuthorizationIfNeeded()
-        }
+    func setNotifications(_ settings: NotificationSettings) {
+        state.notifications = settings.normalized
         save()
+        rescheduleNotifications()
     }
 
-    func setThresholds(_ thresholds: [Int]) {
-        state.alertThresholds = Array(Set(thresholds)).sorted()
-        save()
+    @discardableResult
+    func requestNotifications() async -> Bool {
+        let granted = await NotificationScheduler.shared.requestAuthorization()
+        await refreshNotifications()
+        return granted
+    }
+
+    func refreshNotifications() async {
+        await NotificationScheduler.shared.reschedule(state: state, now: Date(), force: true)
+    }
+
+    func sendTestNotification() {
+        Task {
+            if NotificationScheduler.shared.isAllowed == false {
+                _ = await requestNotifications()
+            }
+            NotificationScheduler.shared.deliverTest(state: state)
+        }
     }
 
     func correctMobileTotal(to bytes: UInt64) {
@@ -232,6 +314,7 @@ final class UsageStore {
         now = Date()
         save()
         pushWidgetSnapshot()
+        rescheduleNotifications()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -240,6 +323,7 @@ final class UsageStore {
         now = Date()
         save()
         pushWidgetSnapshot()
+        rescheduleNotifications()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -250,6 +334,11 @@ final class UsageStore {
         save()
         WidgetSnapshot().save()
         WidgetCenter.shared.reloadAllTimelines()
+        NotificationScheduler.shared.cancelAll()
+    }
+
+    private func rescheduleNotifications(force: Bool = true) {
+        Task { await NotificationScheduler.shared.reschedule(state: state, now: Date(), force: force) }
     }
 
     // MARK: - Persistence
