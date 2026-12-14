@@ -6,9 +6,10 @@ No VPN, no carrier login, no account, no server.
 
 ## What it does
 
-- Live mobile and Wi-Fi usage for the current plan period, counted from the
-  kernel byte counters (`sysctl` `NET_RT_IFLIST2`, `en0` for Wi-Fi and
-  `pdp_ip*` for cellular).
+- Live mobile and Wi-Fi usage for the current plan period, read with
+  `getifaddrs()` and `ifa_data` (`en0` and `en1` for Wi-Fi, the whole `pdp_ip*`
+  family for cellular), with a `sysctl` `NET_RT_IFLIST2` retry when that returns
+  nothing. Settings → Diagnostics shows the raw counts, live.
 - Plan setup: cap in GB or Unlimited, monthly renewal day, or a fixed number of
   days for a travel eSIM. The carrier's own figure can be entered once to
   correct the running total.
@@ -66,5 +67,6 @@ Config/               entitlements and the widget Info.plist
 - iOS gives apps no carrier-side usage number, and no background network
   metering. The total is corrected against the carrier once, and it is
   refreshed while the app runs and when it comes back to the foreground.
-- Interface counters restart when the phone reboots. A drop is detected and the
-  new value is added to the stored total.
+- Interface counters restart when the phone reboots. Each interface is compared
+  on its own: if its number drops, only the new value is added to the stored
+  total, never a negative delta.

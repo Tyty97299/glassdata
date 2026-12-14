@@ -93,10 +93,14 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: GlassData 1.0 (unsigned)
+          tag_name: v1.1.0
+          name: GlassData 1.1 (unsigned)
           body: |
             Unsigned GlassData build, made by GitHub Actions on a macOS runner.
+
+            1.1 reads the interface counters with getifaddrs (sysctl retry), keeps
+            a baseline per interface, polls once a second in the foreground, and
+            adds Settings → Diagnostics with the raw byte counts.
 
             Install with Sideloadly or AltStore using your own Apple ID. The app
             is not signed by Apple, so it cannot go on the App Store, and it must
