@@ -11,6 +11,8 @@ struct TrackerState: Codable, Sendable {
     var isTrackingEnabled: Bool = true
     var alertsEnabled: Bool = true
     var alertThresholds: [Int] = [80, 100]
+    /// System, Light or Dark. System follows the iPhone.
+    var appearance: Appearance = .system
     var isOnboardingComplete: Bool = false
     var installedAt: Date = Date()
 
@@ -40,6 +42,7 @@ struct TrackerState: Codable, Sendable {
          isTrackingEnabled: Bool = true,
          alertsEnabled: Bool = true,
          alertThresholds: [Int] = [80, 100],
+         appearance: Appearance = .system,
          isOnboardingComplete: Bool = false,
          installedAt: Date = Date()) {
         self.plan = plan
@@ -50,6 +53,7 @@ struct TrackerState: Codable, Sendable {
         self.isTrackingEnabled = isTrackingEnabled
         self.alertsEnabled = alertsEnabled
         self.alertThresholds = alertThresholds
+        self.appearance = appearance
         self.isOnboardingComplete = isOnboardingComplete
         self.installedAt = installedAt
     }
@@ -65,6 +69,7 @@ struct TrackerState: Codable, Sendable {
         isTrackingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isTrackingEnabled) ?? true
         alertsEnabled = try container.decodeIfPresent(Bool.self, forKey: .alertsEnabled) ?? true
         alertThresholds = try container.decodeIfPresent([Int].self, forKey: .alertThresholds) ?? [80, 100]
+        appearance = try container.decodeIfPresent(Appearance.self, forKey: .appearance) ?? .system
         isOnboardingComplete = try container.decodeIfPresent(Bool.self, forKey: .isOnboardingComplete) ?? false
         installedAt = try container.decodeIfPresent(Date.self, forKey: .installedAt) ?? Date()
         minutes = try container.decodeIfPresent([MinuteSample].self, forKey: .minutes) ?? []
