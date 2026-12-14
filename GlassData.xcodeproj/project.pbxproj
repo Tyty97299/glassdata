@@ -12,6 +12,8 @@
 		AABBCCDD0000000000000022 /* ByteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000021 /* ByteText.swift */; };
 		AABBCCDD0000000000000020 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD000000000000001E /* WidgetSnapshot.swift */; };
 		AABBCCDD0000000000000023 /* ByteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000021 /* ByteText.swift */; };
+		AABBCCDD0000000000000026 /* AdaptiveColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000025 /* AdaptiveColor.swift */; };
+		AABBCCDD0000000000000027 /* AdaptiveColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDD0000000000000025 /* AdaptiveColor.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -43,6 +45,7 @@
 		AABBCCDD0000000000000007 /* GlassDataWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GlassDataWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AABBCCDD000000000000001E /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		AABBCCDD0000000000000021 /* ByteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteText.swift; sourceTree = "<group>"; };
+		AABBCCDD0000000000000025 /* AdaptiveColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveColor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -98,6 +101,7 @@
 		AABBCCDD000000000000001D /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				AABBCCDD0000000000000025 /* AdaptiveColor.swift */,
 				AABBCCDD0000000000000021 /* ByteText.swift */,
 				AABBCCDD000000000000001E /* WidgetSnapshot.swift */,
 			);
@@ -209,6 +213,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AABBCCDD0000000000000026 /* AdaptiveColor.swift in Sources */,
 				AABBCCDD000000000000001F /* WidgetSnapshot.swift in Sources */,
 				AABBCCDD0000000000000022 /* ByteText.swift in Sources */,
 			);
@@ -218,6 +223,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AABBCCDD0000000000000027 /* AdaptiveColor.swift in Sources */,
 				AABBCCDD0000000000000020 /* WidgetSnapshot.swift in Sources */,
 				AABBCCDD0000000000000023 /* ByteText.swift in Sources */,
 			);
