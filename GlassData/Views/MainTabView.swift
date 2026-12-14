@@ -6,6 +6,9 @@ struct MainTabView: View {
             HomeView()
                 .tabItem { Label("Data", systemImage: "gauge.with.dots.needle.50percent") }
 
+            StatisticsView()
+                .tabItem { Label("Stats", systemImage: "chart.line.uptrend.xyaxis") }
+
             HistoryView()
                 .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
 
