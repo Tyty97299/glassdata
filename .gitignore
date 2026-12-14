@@ -5,5 +5,8 @@ xcuserdata/
 .DS_Store
 *.ipa
 *.log
-# Drawn by Tools/make_icon.py so the repository stays text-only.
+# Drawn by Tools/make_icon.py and Tools/make_sounds.py so the repository stays text-only.
 GlassData/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png
+GlassData/Assets.xcassets/AppIcon.appiconset/AppIcon1024-dark.png
+GlassData/Assets.xcassets/AppIcon.appiconset/AppIcon1024-tinted.png
+GlassData/Resources/*.wav
