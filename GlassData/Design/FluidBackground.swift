@@ -11,7 +11,7 @@ struct FluidBackground: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Theme.canvasTop, Theme.canvasBottom],
+            LinearGradient(colors: [Theme.background, Theme.backgroundDeep],
                            startPoint: .topLeading,
                            endPoint: .bottomTrailing)
 
@@ -23,7 +23,7 @@ struct FluidBackground: View {
                 }
             }
 
-            RadialGradient(colors: [.clear, .black.opacity(colorScheme == .dark ? 0.55 : 0.08)],
+            RadialGradient(colors: [.clear, Theme.glassShadow],
                            center: .center, startRadius: 190, endRadius: 640)
                 .blendMode(.multiply)
                 .allowsHitTesting(false)
@@ -46,20 +46,18 @@ struct FluidBackground: View {
             }
         }
         .blur(radius: 24)
-        .opacity(0.9)
+        .opacity(colorScheme == .dark ? 0.9 : 0.7)
         .allowsHitTesting(false)
     }
 
     private func blobColor(_ index: Int) -> Color {
-        let dark = colorScheme == .dark
         switch index {
         case 0:
-            return dark ? Theme.accent.opacity(0.5) : Theme.accent.opacity(0.3)
+            return Theme.accent
         case 1:
-            return dark ? Theme.accentDeep.opacity(0.42) : Theme.accentDeep.opacity(0.26)
+            return Theme.accentDeep
         default:
-            return dark ? Color(red: 0.36, green: 0.22, blue: 0.78).opacity(0.32)
-                        : Color(red: 0.56, green: 0.46, blue: 1).opacity(0.2)
+            return Theme.chart3
         }
     }
 }

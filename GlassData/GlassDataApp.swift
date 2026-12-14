@@ -10,6 +10,7 @@ struct GlassDataApp: App {
             RootView()
                 .environment(store)
                 .tint(Theme.accent)
+                .preferredColorScheme(store.appearance.colorScheme)
                 .task { store.start() }
         }
         .onChange(of: scenePhase) { _, phase in
