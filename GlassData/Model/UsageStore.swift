@@ -69,6 +69,8 @@ final class UsageStore {
 
     var alertThresholds: [Int] { state.alertThresholds }
 
+    var appearance: Appearance { state.appearance }
+
     var hasPlan: Bool { state.plan != nil }
 
     var isOnboardingComplete: Bool { state.isOnboardingComplete }
@@ -170,6 +172,11 @@ final class UsageStore {
         save()
     }
 
+    func setAppearance(_ mode: Appearance) {
+        state.appearance = mode
+        save()
+    }
+
     func savePlan(_ plan: Plan, carrierUsageBytes: UInt64? = nil) {
         let window = PeriodCalculator.window(for: plan, at: Date())
         state.plan = plan
@@ -237,7 +244,8 @@ final class UsageStore {
     }
 
     func clearAllData() {
-        state = TrackerState(isOnboardingComplete: state.isOnboardingComplete,
+        state = TrackerState(appearance: state.appearance,
+                             isOnboardingComplete: state.isOnboardingComplete,
                              installedAt: state.installedAt)
         save()
         WidgetSnapshot().save()
