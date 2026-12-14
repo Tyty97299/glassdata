@@ -18,6 +18,8 @@ final class NotificationScheduler {
     }
 
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
+    /// True once iOS has shown its pop-up and saved an answer. Asking again does nothing.
+    private(set) var hasAsked = false
     /// What is waiting in iOS right now, soonest first.
     private(set) var scheduled: [ScheduledNote] = []
     /// Raised on every tap, so the root screen can open the Statistics tab.
@@ -32,19 +34,78 @@ final class NotificationScheduler {
     private var lastTick = Date.distantPast
     private var lastSpikeAt = Date.distantPast
 
+    private static let askedKey = "glassdata.notifications.asked.v1"
+
     private init() {
         delegate.onOpen = { [weak self] in
             Task { @MainActor in self?.openTick &+= 1 }
         }
         center.delegate = delegate
+        hasAsked = UserDefaults.standard.bool(forKey: Self.askedKey)
     }
 
     // MARK: - Permission
 
-    var isAllowed: Bool {
+    /// The four answers iOS gives, said in plain words.
+    enum PermissionState: Sendable {
+        case notDetermined
+        case denied
+        case authorized
+        case provisional
+
+        var label: String {
+            switch self {
+            case .notDetermined: return "Not asked yet"
+            case .denied: return "Blocked"
+            case .authorized: return "On"
+            case .provisional: return "Quiet delivery"
+            }
+        }
+
+        var allowsNotifications: Bool {
+            self == .authorized || self == .provisional
+        }
+    }
+
+    /// What the owner must do next, so the button does the right thing.
+    enum PermissionAction: Sendable {
+        case request
+        case openSystemSettings
+        case none
+    }
+
+    var permissionState: PermissionState {
         switch authorization {
-        case .authorized, .provisional, .ephemeral: return true
-        default: return false
+        case .authorized, .ephemeral: return .authorized
+        case .provisional: return .provisional
+        case .denied: return .denied
+        default: return .notDetermined
+        }
+    }
+
+    var permissionAction: PermissionAction {
+        switch permissionState {
+        case .notDetermined: return .request
+        case .denied: return .openSystemSettings
+        case .authorized, .provisional: return .none
+        }
+    }
+
+    var isAllowed: Bool { permissionState.allowsNotifications }
+
+    /// The short line that tells the owner why no pop-up appeared.
+    var permissionExplanation: String {
+        switch permissionState {
+        case .notDetermined:
+            return hasAsked
+                ? "iOS was asked, but no answer was saved. Tap Enable notifications to ask again."
+                : "iOS has not asked yet. Tap Enable notifications to show the system pop-up."
+        case .denied:
+            return "iOS blocks GlassData alerts. iOS asks only once, so the pop-up cannot appear again. Turn notifications on in Settings, then return here."
+        case .authorized:
+            return "iOS allows GlassData alerts. The limit warnings, the daily summary and quiet hours are scheduled."
+        case .provisional:
+            return "iOS delivers GlassData alerts quietly. They wait in the notification list without a pop-up."
         }
     }
 
@@ -52,11 +113,33 @@ final class NotificationScheduler {
         authorization = await center.notificationSettings().authorizationStatus
     }
 
+    /// Waits until this app is the active, on-screen app. The system pop-up cannot appear before that.
+    func waitUntilActive(timeout: TimeInterval = 8) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while UIApplication.shared.applicationState != .active {
+            guard Date() < deadline else { return false }
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        return true
+    }
+
+    /// The one place that asks iOS. Call it from a visible screen while the app is active.
+    /// When the answer is already saved (denied or allowed) it only reads the status back.
     @discardableResult
     func requestAuthorization() async -> Bool {
+        await refreshAuthorization()
+        guard authorization == .notDetermined else { return isAllowed }
+        guard await waitUntilActive() else { return false }
+        hasAsked = true
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         await refreshAuthorization()
-        return granted
+        if authorization == .notDetermined {
+            // The pop-up did not arrive, so no answer was saved. Allow one more try on the next launch.
+            hasAsked = false
+            UserDefaults.standard.set(false, forKey: Self.askedKey)
+        }
+        return granted || isAllowed
     }
 
     func openSystemSettings() {
