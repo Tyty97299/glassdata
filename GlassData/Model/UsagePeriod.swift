@@ -16,6 +16,38 @@ struct DayUsage: Codable, Identifiable, Equatable, Sendable {
     var totalBytes: UInt64 { mobileBytes &+ wifiBytes }
 }
 
+/// One minute of traffic, kept for about a day so the short windows are real.
+struct MinuteSample: Codable, Identifiable, Equatable, Sendable {
+    var id: Date { minute }
+    var minute: Date
+    var mobile: UInt64
+    var wifi: UInt64
+
+    init(minute: Date, mobile: UInt64 = 0, wifi: UInt64 = 0) {
+        self.minute = minute
+        self.mobile = mobile
+        self.wifi = wifi
+    }
+
+    var total: UInt64 { mobile &+ wifi }
+}
+
+/// One hour of traffic, rolled up from the minutes and kept for about 14 days.
+struct HourSample: Codable, Identifiable, Equatable, Sendable {
+    var id: Date { hour }
+    var hour: Date
+    var mobile: UInt64
+    var wifi: UInt64
+
+    init(hour: Date, mobile: UInt64 = 0, wifi: UInt64 = 0) {
+        self.hour = hour
+        self.mobile = mobile
+        self.wifi = wifi
+    }
+
+    var total: UInt64 { mobile &+ wifi }
+}
+
 /// One plan period: the window plus everything measured inside it.
 struct UsagePeriod: Codable, Identifiable, Equatable, Sendable {
     var id: Date { start }
@@ -24,13 +56,47 @@ struct UsagePeriod: Codable, Identifiable, Equatable, Sendable {
     var mobileBytes: UInt64 = 0
     var wifiBytes: UInt64 = 0
     var dayUsage: [DayUsage] = []
-    /// Mobile bytes per hour of the day, summed over the period. Used for "busiest hour".
+    /// Bytes per hour of the day, summed over the period. Used for "busiest hour".
     var mobileHourBuckets: [UInt64] = Array(repeating: 0, count: 24)
+    var wifiHourBuckets: [UInt64] = Array(repeating: 0, count: 24)
+    /// Direction split. The totals above stay the source of truth.
+    var mobileReceived: UInt64 = 0
+    var mobileSent: UInt64 = 0
+    var wifiReceived: UInt64 = 0
+    var wifiSent: UInt64 = 0
     var alertedThresholds: [Int] = []
+
+    init(start: Date, end: Date) {
+        self.start = start
+        self.end = end
+    }
 
     var window: PeriodWindow { PeriodWindow(start: start, end: end) }
 
     var totalBytes: UInt64 { mobileBytes &+ wifiBytes }
+
+    /// Old saved JSON has no direction split and no Wi-Fi buckets, so every field is optional here.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        start = try container.decode(Date.self, forKey: .start)
+        end = try container.decode(Date.self, forKey: .end)
+        mobileBytes = try container.decodeIfPresent(UInt64.self, forKey: .mobileBytes) ?? 0
+        wifiBytes = try container.decodeIfPresent(UInt64.self, forKey: .wifiBytes) ?? 0
+        dayUsage = try container.decodeIfPresent([DayUsage].self, forKey: .dayUsage) ?? []
+        mobileHourBuckets = try container.decodeIfPresent([UInt64].self, forKey: .mobileHourBuckets) ?? Array(repeating: 0, count: 24)
+        wifiHourBuckets = try container.decodeIfPresent([UInt64].self, forKey: .wifiHourBuckets) ?? Array(repeating: 0, count: 24)
+        mobileReceived = try container.decodeIfPresent(UInt64.self, forKey: .mobileReceived) ?? 0
+        mobileSent = try container.decodeIfPresent(UInt64.self, forKey: .mobileSent) ?? 0
+        wifiReceived = try container.decodeIfPresent(UInt64.self, forKey: .wifiReceived) ?? 0
+        wifiSent = try container.decodeIfPresent(UInt64.self, forKey: .wifiSent) ?? 0
+        alertedThresholds = try container.decodeIfPresent([Int].self, forKey: .alertedThresholds) ?? []
+        if mobileHourBuckets.count != 24 {
+            mobileHourBuckets = Array(repeating: 0, count: 24)
+        }
+        if wifiHourBuckets.count != 24 {
+            wifiHourBuckets = Array(repeating: 0, count: 24)
+        }
+    }
 }
 
 /// A point on the running-total chart.
@@ -64,6 +130,15 @@ extension UsagePeriod {
         var total: UInt64 = 0
         return denseDays(until: limit, calendar: calendar).map { day in
             total &+= day.mobileBytes
+            return RunningPoint(date: day.date, total: total)
+        }
+    }
+
+    /// Running mobile plus Wi-Fi total, day by day.
+    func cumulativeTotal(until limit: Date, calendar: Calendar = .current) -> [RunningPoint] {
+        var total: UInt64 = 0
+        return denseDays(until: limit, calendar: calendar).map { day in
+            total &+= day.totalBytes
             return RunningPoint(date: day.date, total: total)
         }
     }
