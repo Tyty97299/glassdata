@@ -35,20 +35,19 @@ struct HeroCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Theme.Space.medium) {
+            HStack(spacing: Theme.Space.tight) {
                 Text(summary.isUnlimited ? "Mobile data used" : "Mobile data left")
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .tracking(1.1)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textTertiary)
 
-                Spacer(minLength: 8)
+                Spacer(minLength: Theme.Space.tight)
 
                 if let fraction = summary.fractionUsed {
                     Text(ByteText.percent(fraction))
-                        .font(.caption.weight(.bold))
-                        .monospacedDigit()
+                        .font(Theme.TypeScale.figure(.caption))
                         .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -57,10 +56,10 @@ struct HeroCard: View {
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.tight) {
                     Text(heroParts.value)
-                        .font(.system(size: heroSize, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                        .font(Theme.TypeScale.hero(heroSize))
+                        .tracking(-1.5)
                         .contentTransition(.numericText())
                         .minimumScaleFactor(0.4)
                         .lineLimit(1)
@@ -78,13 +77,13 @@ struct HeroCard: View {
 
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
 
             LiquidProgressBar(fraction: summary.fractionUsed ?? 0,
                               thresholds: summary.isUnlimited ? [] : thresholds)
 
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.Space.tight) {
                 StatChip(value: "\(summary.daysLeft)", unit: "days", label: "Left")
                 StatChip(value: ByteText.split(summary.mobileBytes).value,
                          unit: ByteText.split(summary.mobileBytes).unit,
@@ -94,9 +93,9 @@ struct HeroCard: View {
                          label: "Today")
             }
         }
-        .padding(22)
+        .padding(Theme.Space.card + 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassPanel(cornerRadius: 34)
+        .glassPanel(cornerRadius: Theme.Radius.card)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(.updatesFrequently)
@@ -122,28 +121,29 @@ struct SplitCard: View {
                 symbol: "wifi")
             Text("Both directions, read from the iPhone's own interface counters.")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
         }
     }
 
     private func row(title: String, bytes: UInt64, tint: Color, symbol: String) -> some View {
         VStack(spacing: 7) {
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.small) {
                 Image(systemName: symbol)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
                     .frame(width: 26, height: 26)
                     .background(Circle().fill(tint.opacity(0.14)))
-                Text(title).font(.subheadline.weight(.medium))
+                Text(title)
+                    .font(.subheadline.weight(.medium))
                 Spacer()
                 Text(ByteText.full(bytes))
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .contentTransition(.numericText())
             }
 
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.1))
+                    Capsule().fill(Theme.chipFill)
                     Capsule()
                         .fill(LinearGradient(colors: [tint, tint.opacity(0.5)],
                                              startPoint: .leading,
@@ -180,22 +180,23 @@ struct ForecastCard: View {
 
     var body: some View {
         Card("Forecast") {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.tight) {
                 let parts = ByteText.split(summary.projectedMobileBytes)
                 Text(parts.value)
-                    .font(.system(size: 38, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(Theme.TypeScale.hero(38))
+                    .tracking(-0.8)
+                    .contentTransition(.numericText())
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 Text("\(parts.unit) by period end")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
 
             ProjectionChart(actual: chartPoints.actual, projection: chartPoints.projection)
                 .padding(.vertical, 2)
 
-            VStack(spacing: 12) {
+            VStack(spacing: Theme.Space.small) {
                 MetricRow(title: "Cap reached", value: capHitText, systemImage: "calendar")
                 MetricRow(title: "Safe for each day left",
                           value: summary.safeDailyBytes.map(ByteText.full) ?? "—",
@@ -207,7 +208,7 @@ struct ForecastCard: View {
 
             Text("Based on the pace since \(summary.window.start.formatted(.dateTime.day().month(.abbreviated))).")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
         }
     }
 }
@@ -233,18 +234,19 @@ struct AnalyticsCard: View {
 
     var body: some View {
         Card("At your pace") {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.tight) {
                 let parts = ByteText.split(UInt64(max(0, analytics.dailyAverage)))
                 Text(parts.value)
-                    .font(.system(size: 38, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(Theme.TypeScale.hero(38))
+                    .tracking(-0.8)
+                    .contentTransition(.numericText())
                 Text("\(parts.unit) a day on average")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
-                      spacing: 10) {
+                      spacing: Theme.Space.small) {
                 AnalyticsTile(value: analytics.busiestDay?.date.formatted(.dateTime.weekday(.abbreviated)) ?? "—",
                               label: "Busiest day")
                 AnalyticsTile(value: analytics.busiestHour.map { "\($0):00" } ?? "—",
@@ -260,7 +262,7 @@ struct AnalyticsCard: View {
             HStack {
                 Text("Mobile and Wi-Fi split")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text(splitText)
                     .font(.caption.weight(.semibold))
@@ -276,18 +278,17 @@ struct AnalyticsTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(.headline, design: .rounded, weight: .semibold))
-                .monospacedDigit()
+                .font(Theme.TypeScale.figure(.headline))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.textTertiary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .chipSurface(cornerRadius: 14)
+        .padding(Theme.Space.small)
+        .chipSurface(cornerRadius: Theme.Radius.control)
         .accessibilityElement(children: .combine)
     }
 }
