@@ -9,6 +9,9 @@ struct InterfaceCounters: Equatable, Sendable {
 }
 
 enum NetworkCounters {
+    /// `RTM_IFINFO2` is a C macro, so Swift does not import it. Its value is 0x12.
+    private static let routeMessageInterfaceInfo2: Int32 = 0x12
+
     /// Reads the AF_LINK interface records (NET_RT_IFLIST2) and sums bytes in and out.
     /// `en0` is Wi-Fi; `pdp_ip*` are the cellular bearers (a phone can have more than one).
     static func read() -> InterfaceCounters {
@@ -34,7 +37,7 @@ enum NetworkCounters {
                 let recordLength = Int(header.ifm_msglen)
                 guard recordLength > 0 else { break }
 
-                if Int32(header.ifm_type) == Int32(RTM_IFINFO2) {
+                if Int32(header.ifm_type) == routeMessageInterfaceInfo2 {
                     let record = base.advanced(by: offset).assumingMemoryBound(to: if_msghdr2.self).pointee
                     let name = interfaceName(base: base, offset: offset)
                     let bytes = record.ifm_ibytes &+ record.ifm_obytes
