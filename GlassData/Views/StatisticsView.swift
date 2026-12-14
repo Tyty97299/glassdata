@@ -10,33 +10,42 @@ struct StatisticsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: Theme.Space.gutter) {
                 header
 
                 if let stats {
+                    SectionHeader(title: "Live")
                     SpeedCard(download: store.liveDownloadBytesPerSecond,
                               upload: store.liveUploadBytesPerSecond,
                               peak: store.peakRateBytesPerSecond)
-                    TotalsCard(stats: stats)
+
+                    SectionHeader(title: "Today")
                     TodayCard(stats: stats)
+
+                    SectionHeader(title: "This period")
+                    TotalsCard(stats: stats)
+                    SplitShareCard(stats: stats)
                     AveragesCard(stats: stats)
                     WeekCard(stats: stats)
                     ComparisonCard(stats: stats)
                     StatsForecastCard(summary: store.summary)
                     RunningCard(stats: stats)
-                    SplitShareCard(stats: stats)
-                    CountsCard(stats: stats)
+
+                    SectionHeader(title: "Tables")
                     HourTableCard(stats: stats)
                     DayTableCard(stats: stats)
+
+                    SectionHeader(title: "App")
+                    CountsCard(stats: stats)
                 } else {
                     Card("Statistics") {
                         Text("Add your plan in Settings to start the count.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Theme.Space.screen)
             .padding(.top, 6)
             .padding(.bottom, 40)
         }
@@ -45,16 +54,16 @@ struct StatisticsView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Theme.Space.hair) {
             HStack {
                 Text("Statistics")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(Theme.TypeScale.title)
                 Spacer()
                 LiveBadge(isLive: store.isTrackingEnabled)
             }
             Text("Read from this iPhone's own counters.")
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.textSecondary)
         }
         .padding(.top, 6)
     }
