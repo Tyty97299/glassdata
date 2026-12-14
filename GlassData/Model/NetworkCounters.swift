@@ -40,7 +40,8 @@ enum NetworkCounters {
                 if Int32(header.ifm_type) == routeMessageInterfaceInfo2 {
                     let record = base.advanced(by: offset).assumingMemoryBound(to: if_msghdr2.self).pointee
                     let name = interfaceName(base: base, offset: offset)
-                    let bytes = record.ifm_ibytes &+ record.ifm_obytes
+                    // Swift exposes the if_data64 block as ifm_data, not the flat ifm_ibytes fields.
+                    let bytes = record.ifm_data.ifi_ibytes &+ record.ifm_data.ifi_obytes
                     if name == "en0" {
                         counters.wifiBytes = bytes
                     } else if name.hasPrefix("pdp_ip") {
