@@ -16,9 +16,7 @@ struct NotificationsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Theme.Space.gutter) {
-                    if scheduler.authorization == .denied {
-                        permissionCard
-                    }
+                    NotificationPermissionCard()
                     masterCard
                     limitCard
                     if store.notifications.isEnabled {
@@ -40,21 +38,6 @@ struct NotificationsView: View {
             .task {
                 await scheduler.refreshAuthorization()
                 await store.refreshNotifications()
-            }
-        }
-    }
-
-    // MARK: - Permission
-
-    private var permissionCard: some View {
-        Card("Notifications are off") {
-            Text("iOS blocks GlassData alerts. Turn them on in the app's own settings.")
-                .font(.caption)
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            SecondaryButton(title: "Open iPhone Settings", systemImage: "gearshape") {
-                scheduler.openSystemSettings()
             }
         }
     }
