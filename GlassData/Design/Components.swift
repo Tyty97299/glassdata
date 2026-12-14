@@ -14,19 +14,39 @@ struct Card<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Theme.Space.small) {
             if let title {
                 Text(title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.caption2.weight(.bold))
                     .textCase(.uppercase)
-                    .tracking(1)
-                    .foregroundStyle(.secondary)
+                    .tracking(1.2)
+                    .foregroundStyle(Theme.textTertiary)
             }
             content
         }
-        .padding(20)
+        .padding(Theme.Space.card)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassPanel()
+        .glassPanel(cornerRadius: Theme.Radius.card)
+    }
+}
+
+/// A small header that groups cards inside a long screen.
+struct SectionHeader: View {
+    var title: String
+
+    var body: some View {
+        HStack(spacing: Theme.Space.tight) {
+            Text(title)
+                .font(.caption.weight(.bold))
+                .textCase(.uppercase)
+                .tracking(1.3)
+                .foregroundStyle(Theme.textTertiary)
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: 1)
+        }
+        .padding(.top, Theme.Space.tight)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -37,30 +57,35 @@ struct StatChip: View {
     var unit: String = ""
     var label: String
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Theme.Space.hair) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.system(.title3, design: .rounded, weight: .semibold))
-                    .monospacedDigit()
+                    .font(Theme.TypeScale.figure(.title3))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText())
                 if unit.isEmpty == false {
                     Text(unit)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
             Text(label)
                 .font(.caption2.weight(.medium))
                 .textCase(.uppercase)
                 .tracking(0.4)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 12)
-        .chipSurface(cornerRadius: 16)
+        .padding(.vertical, Theme.Space.small)
+        .padding(.horizontal, Theme.Space.small)
+        .chipSurface(cornerRadius: Theme.Radius.control)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: value)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value) \(unit)")
     }
@@ -72,20 +97,20 @@ struct LiveBadge: View {
     @State private var pulse = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.Space.hair + 2) {
             Circle()
-                .fill(isLive ? Theme.accent : Color.secondary)
+                .fill(isLive ? Theme.accent : Theme.textTertiary)
                 .frame(width: 7, height: 7)
                 .scaleEffect(pulse ? 1.35 : 1)
                 .opacity(pulse ? 0.55 : 1)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: pulse)
             Text(isLive ? "Live" : "Paused")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.textSecondary)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .chipSurface(cornerRadius: 12)
+        .chipSurface(cornerRadius: Theme.Radius.control)
         .onAppear { pulse = isLive }
         .onChange(of: isLive) { _, live in pulse = live }
         .accessibilityElement(children: .ignore)
@@ -109,15 +134,15 @@ struct LiquidProgressBar: View {
             let clamped = min(max(fraction, 0), 1)
             ZStack(alignment: .leading) {
                 Capsule(style: .continuous)
-                    .fill(.white.opacity(0.12))
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 0.6))
+                    .fill(Theme.chipFill)
+                    .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.6))
 
                 Capsule(style: .continuous)
                     .fill(Theme.primaryGradient)
                     .frame(width: max(0, width * clamped))
                     .overlay(alignment: .top) {
                         Capsule()
-                            .fill(.white.opacity(0.32))
+                            .fill(Theme.glassEdgeTop.opacity(0.5))
                             .frame(height: max(2, height * 0.26))
                             .padding(.horizontal, height * 0.45)
                             .padding(.top, height * 0.16)
@@ -126,7 +151,7 @@ struct LiquidProgressBar: View {
 
                 ForEach(thresholds, id: \.self) { value in
                     Rectangle()
-                        .fill(.white.opacity(0.28))
+                        .fill(Theme.textPrimary.opacity(0.25))
                         .frame(width: 1)
                         .offset(x: width * min(1, Double(value) / 100))
                 }
@@ -148,8 +173,10 @@ struct MetricRow: View {
     var systemImage: String?
     var tint: Color = Theme.accent
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.Space.small) {
             if let systemImage {
                 Image(systemName: systemImage)
                     .font(.footnote.weight(.semibold))
@@ -159,12 +186,15 @@ struct MetricRow: View {
             }
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Theme.Space.tight)
             Text(value)
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.trailing)
+                .contentTransition(.numericText())
+                .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: value)
         }
         .accessibilityElement(children: .combine)
     }
