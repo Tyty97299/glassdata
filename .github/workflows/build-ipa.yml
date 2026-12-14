@@ -28,6 +28,9 @@ jobs:
       - name: Draw the app icons
         run: python3 Tools/make_icon.py
 
+      - name: Draw the alert sounds
+        run: python3 Tools/make_sounds.py
+
       - name: Build for a generic iOS device without signing
         run: |
           set -o pipefail
@@ -64,6 +67,8 @@ jobs:
           test -n "$APP_PATH"
           test -d "$APP_PATH"
           test -d "$APP_PATH/PlugIns/GlassDataWidget.appex"
+          test -f "$APP_PATH/GlassDataWarning.wav"
+          test -f "$APP_PATH/GlassDataSummary.wav"
           rm -rf Payload GlassData-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
@@ -93,15 +98,19 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0
-          name: GlassData 1.3 (unsigned)
+          tag_name: v1.4.0
+          name: GlassData 1.4 (unsigned)
           body: |
             Unsigned GlassData build, made by GitHub Actions on a macOS runner.
 
-            1.3 adds a full light theme beside the dark one, with a Theme switch
-            (System, Light, Dark) in Settings, semantic colours, one spacing and
-            type scale, refined glass, charts and tables, calmer motion, and an
-            icon drawn for light, dark and tinted Home Screens.
+            1.4 adds full local notification support: a permission step at the end
+            of setup, limit warnings at 50, 80, 90 and 100 percent, a projected
+            overage warning, a renewal reminder and a new period note, daily and
+            weekly summaries, a fast download note, an almost out of data note,
+            quiet hours, a test button and a list of what is scheduled. One small
+            scheduler keeps every request, so no alert waits twice. All of it stays
+            on the iPhone. The light and dark themes, the statistics and the widget
+            are unchanged.
 
             Install with Sideloadly or AltStore using your own Apple ID. The app
             is not signed by Apple, so it cannot go on the App Store, and it must
