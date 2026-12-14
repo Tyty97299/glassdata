@@ -15,20 +15,23 @@ struct HourBarChart: View {
         hours.enumerated().map { HourBar(hour: $0.offset, bytes: $0.element) }
     }
 
+    private var peak: UInt64 { bars.map(\.bytes).max() ?? 0 }
+
     var body: some View {
         Chart(bars) { bar in
             BarMark(x: .value("Hour", bar.hour),
                     y: .value("Bytes", Double(bar.bytes)))
-                .cornerRadius(3)
+                .cornerRadius(4)
                 .foregroundStyle(Theme.barGradient)
         }
+        .chartYScale(domain: 0...max(1, Double(peak) * 1.2))
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { value in
                 AxisValueLabel {
                     if let hour = value.as(Int.self) {
                         Text("\(hour)")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
@@ -57,7 +60,7 @@ struct WeekStrip: View {
                         .frame(height: max(3, 54 * CGFloat(Double(day.totalBytes) / Double(maximum))))
                     Text(day.date.formatted(.dateTime.weekday(.narrow)))
                         .font(.caption2)
-                        .foregroundStyle(day.totalBytes > 0 ? .secondary : .tertiary)
+                        .foregroundStyle(day.totalBytes > 0 ? Theme.textSecondary : Theme.textTertiary)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -72,22 +75,22 @@ struct WeekStrip: View {
 struct SplitRing: View {
     var fraction: Double
     var size: CGFloat = 104
+    private let lineWidth: CGFloat = 9
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(.white.opacity(0.1), lineWidth: 12)
+                .stroke(Theme.chipFill, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: 1)
-                .stroke(Theme.accentDeep.opacity(0.55), style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .stroke(Theme.accentDeep.opacity(0.45), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Circle()
                 .trim(from: 0, to: max(0.002, min(1, fraction)))
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(ByteText.percent(min(max(fraction, 0), 1)))
-                .font(.system(.headline, design: .rounded, weight: .bold))
-                .monospacedDigit()
+                .font(Theme.TypeScale.figure(.headline))
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
@@ -107,7 +110,7 @@ struct TwoPeriodRunningChart: View {
                 LineMark(x: .value("Day", point.date),
                          y: .value("Total", Double(point.total)),
                          series: .value("Period", "last"))
-                    .foregroundStyle(Theme.accentDeep.opacity(0.6))
+                    .foregroundStyle(Theme.accentDeep.opacity(0.65))
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 4]))
                     .interpolationMethod(.monotone)
             }
@@ -127,7 +130,7 @@ struct TwoPeriodRunningChart: View {
                     if let date = value.as(Date.self) {
                         Text(date, format: .dateTime.day().month(.abbreviated))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
