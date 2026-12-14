@@ -45,21 +45,21 @@ struct RemainingWidgetView: View {
                 Text(entry.snapshot.isUnlimited ? "USED" : "LEFT")
                     .font(.caption2.weight(.bold))
                     .tracking(1)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(WidgetTheme.textSecondary.opacity(0.85))
                 Spacer(minLength: 0)
             }
 
             Spacer(minLength: 0)
 
             ZStack {
-                DataRing(fraction: entry.snapshot.fraction, lineWidth: 10)
+                DataRing(fraction: entry.snapshot.fraction, lineWidth: 9)
                 VStack(spacing: 0) {
                     Text(entry.snapshot.headlineValue)
                         .font(.system(size: 25, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WidgetTheme.textPrimary)
                     Text(entry.snapshot.headlineUnit)
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .foregroundStyle(WidgetTheme.accent)
@@ -69,7 +69,7 @@ struct RemainingWidgetView: View {
 
             Text(entry.snapshot.daysLeft == 1 ? "1 day left" : "\(entry.snapshot.daysLeft) days left")
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(WidgetTheme.textSecondary.opacity(0.9))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
@@ -81,7 +81,7 @@ struct RemainingWidgetView: View {
                 Text(entry.snapshot.isUnlimited ? "MOBILE DATA USED" : "MOBILE DATA LEFT")
                     .font(.caption2.weight(.bold))
                     .tracking(1)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(WidgetTheme.textSecondary.opacity(0.85))
 
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(entry.snapshot.headlineValue)
@@ -89,7 +89,7 @@ struct RemainingWidgetView: View {
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WidgetTheme.textPrimary)
                     Text(entry.snapshot.headlineUnit)
                         .font(.system(.subheadline, design: .rounded, weight: .bold))
                         .foregroundStyle(WidgetTheme.accent)
@@ -97,7 +97,7 @@ struct RemainingWidgetView: View {
 
                 Text(entry.snapshot.caption)
                     .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(WidgetTheme.textSecondary.opacity(0.9))
 
                 Spacer(minLength: 4)
 
@@ -106,16 +106,16 @@ struct RemainingWidgetView: View {
                     Label(ByteText.full(entry.snapshot.dailyRateBytes) + "/d", systemImage: "chart.line.uptrend.xyaxis")
                 }
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(.white.opacity(0.75))
+                .foregroundStyle(WidgetTheme.textSecondary)
                 .labelStyle(.titleAndIcon)
             }
 
-            DataRing(fraction: entry.snapshot.fraction, lineWidth: 9)
+            DataRing(fraction: entry.snapshot.fraction, lineWidth: 8)
                 .frame(width: 78, height: 78)
                 .overlay {
                     Text(ByteText.percent(entry.snapshot.fraction))
                         .font(.system(.caption, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WidgetTheme.textPrimary)
                 }
         }
         .accessibilityElement(children: .ignore)
