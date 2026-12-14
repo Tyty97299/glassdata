@@ -23,7 +23,7 @@ jobs:
       - name: Show toolchain
         run: |
           xcodebuild -version
-          xcodebuild -showsdk
+          xcodebuild -showsdks
 
       - name: Draw the app icons
         run: python3 Tools/make_icon.py
