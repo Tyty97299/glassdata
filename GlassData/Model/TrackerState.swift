@@ -9,8 +9,8 @@ struct TrackerState: Codable, Sendable {
     var lastReadings: [String: InterfaceReading]? = nil
     var lastReadAt: Date? = nil
     var isTrackingEnabled: Bool = true
-    var alertsEnabled: Bool = true
-    var alertThresholds: [Int] = [80, 100]
+    /// Every local alert and its switches.
+    var notifications: NotificationSettings = NotificationSettings()
     /// System, Light or Dark. System follows the iPhone.
     var appearance: Appearance = .system
     var isOnboardingComplete: Bool = false
@@ -40,8 +40,7 @@ struct TrackerState: Codable, Sendable {
          lastReadings: [String: InterfaceReading]? = nil,
          lastReadAt: Date? = nil,
          isTrackingEnabled: Bool = true,
-         alertsEnabled: Bool = true,
-         alertThresholds: [Int] = [80, 100],
+         notifications: NotificationSettings = NotificationSettings(),
          appearance: Appearance = .system,
          isOnboardingComplete: Bool = false,
          installedAt: Date = Date()) {
@@ -51,11 +50,16 @@ struct TrackerState: Codable, Sendable {
         self.lastReadings = lastReadings
         self.lastReadAt = lastReadAt
         self.isTrackingEnabled = isTrackingEnabled
-        self.alertsEnabled = alertsEnabled
-        self.alertThresholds = alertThresholds
+        self.notifications = notifications
         self.appearance = appearance
         self.isOnboardingComplete = isOnboardingComplete
         self.installedAt = installedAt
+    }
+
+    /// Keys from versions before the Notifications screen, read once to keep the owner's choice.
+    private enum LegacyKeys: String, CodingKey {
+        case alertsEnabled
+        case alertThresholds
     }
 
     /// Every key is optional on read, so a file saved by an older version still loads.
@@ -67,8 +71,23 @@ struct TrackerState: Codable, Sendable {
         lastReadings = try container.decodeIfPresent([String: InterfaceReading].self, forKey: .lastReadings)
         lastReadAt = try container.decodeIfPresent(Date.self, forKey: .lastReadAt)
         isTrackingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isTrackingEnabled) ?? true
-        alertsEnabled = try container.decodeIfPresent(Bool.self, forKey: .alertsEnabled) ?? true
-        alertThresholds = try container.decodeIfPresent([Int].self, forKey: .alertThresholds) ?? [80, 100]
+
+        if let saved = try container.decodeIfPresent(NotificationSettings.self, forKey: .notifications) {
+            notifications = saved.normalized
+        } else {
+            // Older files kept one switch and a short list of percentages. Carry them over once.
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+            let wasOn = try legacy.decodeIfPresent(Bool.self, forKey: .alertsEnabled) ?? true
+            let old = try legacy.decodeIfPresent([Int].self, forKey: .alertThresholds) ?? [80, 100]
+            var upgraded = NotificationSettings()
+            upgraded.isEnabled = wasOn
+            upgraded.limitEnabled = wasOn
+            if old != [80, 100], old.isEmpty == false {
+                upgraded.thresholds = old
+            }
+            notifications = upgraded.normalized
+        }
+
         appearance = try container.decodeIfPresent(Appearance.self, forKey: .appearance) ?? .system
         isOnboardingComplete = try container.decodeIfPresent(Bool.self, forKey: .isOnboardingComplete) ?? false
         installedAt = try container.decodeIfPresent(Date.self, forKey: .installedAt) ?? Date()
@@ -83,5 +102,14 @@ struct TrackerState: Codable, Sendable {
         lifetimeSent = try container.decodeIfPresent(UInt64.self, forKey: .lifetimeSent) ?? 0
         peakRateBytesPerSecond = try container.decodeIfPresent(Double.self, forKey: .peakRateBytesPerSecond) ?? 0
         peakRateDay = try container.decodeIfPresent(Date.self, forKey: .peakRateDay)
+    }
+
+    /// The old names stay out of the file; the settings above are the single source.
+    private enum CodingKeys: String, CodingKey {
+        case plan, current, history, lastReadings, lastReadAt, isTrackingEnabled
+        case notifications, appearance, isOnboardingComplete, installedAt
+        case minutes, hours, sampleCount, foregroundSeconds, trackingStartedAt
+        case lifetimeMobile, lifetimeWifi, lifetimeReceived, lifetimeSent
+        case peakRateBytesPerSecond, peakRateDay
     }
 }
