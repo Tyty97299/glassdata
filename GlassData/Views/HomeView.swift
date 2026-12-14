@@ -10,7 +10,7 @@ struct HomeView: View {
 
                 if let summary = store.summary {
                     HeroCard(summary: summary,
-                             thresholds: store.alertThresholds,
+                             thresholds: store.notifications.thresholds,
                              isLive: store.isTrackingEnabled)
 
                     SplitCard(summary: summary)
