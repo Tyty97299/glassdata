@@ -38,10 +38,21 @@ final class UsageStore {
 
     var period: UsagePeriod? { state.current }
 
+    /// The total the app shows: the counted figure, corrected by the carrier anchor when one is set.
+    var mobileBytesShown: UInt64 {
+        guard let period = state.current else { return 0 }
+        guard let anchor = state.anchor else { return period.mobileBytes }
+        return anchor.adjusted(period.mobileBytes)
+    }
+
+    var anchor: UsageAnchor? { state.anchor }
+
     /// Kept fresh by every sample; views calculate from it.
     var summary: PeriodSummary? {
         guard let plan = state.plan, let period = state.current else { return nil }
-        return UsageMath.summary(period: period, plan: plan, now: max(now, period.start))
+        var shown = period
+        shown.mobileBytes = mobileBytesShown
+        return UsageMath.summary(period: shown, plan: plan, now: max(now, period.start))
     }
 
     var analytics: PeriodAnalytics? {
@@ -79,19 +90,29 @@ final class UsageStore {
         return 0.2 + fraction * 0.8
     }
 
+    /// What the Diagnostics accuracy block shows.
+    func accuracyReport() -> SamplerReport {
+        DeviceSampler.shared.report(at: Date())
+    }
+
     // MARK: - Lifecycle
 
     func start() {
         now = Date()
+        reloadFromDisk()
         if state.plan != nil, state.current == nil {
             UsageEngine.preparePeriod(state: &state, at: now)
         }
+        // One sample right away, so the gap since the last sample is credited at once.
         sample()
         startSamplingLoop()
         rescheduleNotifications()
+        BackgroundWork.schedule()
     }
 
     func resume() {
+        // A background task may have written samples while the app was asleep.
+        reloadFromDisk()
         sample()
         startSamplingLoop()
         rescheduleNotifications()
@@ -103,6 +124,13 @@ final class UsageStore {
         sample(reloadWidgets: true)
         save()
         rescheduleNotifications()
+        BackgroundWork.schedule()
+    }
+
+    /// Used by the background tasks: read what is stored, then take one sample at once.
+    func catchUpSample(source: DeviceSampler.Source) {
+        reloadFromDisk()
+        sample(reloadWidgets: true, source: source)
     }
 
     private func startSamplingLoop() {
@@ -119,14 +147,15 @@ final class UsageStore {
 
     // MARK: - Tracking
 
-    func sample(reloadWidgets: Bool = false) {
+    func sample(reloadWidgets: Bool = false, source: DeviceSampler.Source = .app) {
         now = Date()
         let snapshot = NetworkCounters.read(at: now)
         lastSnapshot = snapshot
         countersReadable = snapshot.relevant.isEmpty == false
 
         let previousSample = lastSampleAt
-        let outcome = UsageEngine.sample(state: &state, snapshot: snapshot, at: now)
+        let shared = DeviceSampler.shared.sample(at: now, source: source)
+        let outcome = UsageEngine.sample(state: &state, sampler: shared, at: now)
         lastSampleAt = now
 
         if previousSample > .distantPast {
@@ -164,6 +193,13 @@ final class UsageStore {
     func refreshNow() {
         Haptics.tap()
         sample(reloadWidgets: true)
+    }
+
+    /// Reads the saved state again. Background work writes to the same file.
+    func reloadFromDisk() {
+        guard let data = defaults.data(forKey: storageKey),
+              let saved = try? JSONDecoder().decode(TrackerState.self, from: data) else { return }
+        state = saved
     }
 
     // MARK: - Alerts
@@ -260,9 +296,9 @@ final class UsageStore {
         }
 
         // The counters at this moment become the baseline, so nothing counted before is repeated.
-        UsageEngine.baseline(state: &state, snapshot: NetworkCounters.read(), at: Date())
+        DeviceSampler.shared.rebase(at: Date())
         if let carrierUsageBytes {
-            UsageEngine.correctMobileTotal(state: &state, to: carrierUsageBytes, at: Date())
+            setAnchor(carrierBytes: carrierUsageBytes, at: Date())
         }
         now = Date()
         save()
@@ -274,8 +310,10 @@ final class UsageStore {
     func setTracking(_ enabled: Bool) {
         state.isTrackingEnabled = enabled
         if enabled {
+            DeviceSampler.shared.rebase(at: Date())
             sample()
         } else {
+            DeviceSampler.shared.rebase(at: Date())
             state.lastReadings = nil
             state.lastReadAt = nil
         }
@@ -309,8 +347,19 @@ final class UsageStore {
         }
     }
 
-    func correctMobileTotal(to bytes: UInt64) {
-        UsageEngine.correctMobileTotal(state: &state, to: bytes, at: Date())
+    /// The honest correction: the carrier figure is kept beside the counted one, not on top of it.
+    func setAnchor(carrierBytes: UInt64, at date: Date) {
+        let counted = state.current?.mobileBytes ?? 0
+        state.anchor = UsageAnchor(date: date, carrierBytes: carrierBytes, appBytes: counted)
+        now = Date()
+        save()
+        pushWidgetSnapshot()
+        rescheduleNotifications()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func clearAnchor() {
+        state.anchor = nil
         now = Date()
         save()
         pushWidgetSnapshot()
@@ -319,7 +368,9 @@ final class UsageStore {
     }
 
     func resetPeriod() {
-        UsageEngine.reset(state: &state, snapshot: NetworkCounters.read(), at: Date())
+        UsageEngine.reset(state: &state, at: Date())
+        DeviceSampler.shared.rebase(at: Date())
+        state.anchor = nil
         now = Date()
         save()
         pushWidgetSnapshot()
@@ -333,6 +384,7 @@ final class UsageStore {
                              installedAt: state.installedAt)
         save()
         WidgetSnapshot().save()
+        DeviceSampler.shared.rebase(at: Date())
         WidgetCenter.shared.reloadAllTimelines()
         NotificationScheduler.shared.cancelAll()
     }
