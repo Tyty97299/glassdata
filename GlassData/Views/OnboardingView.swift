@@ -48,28 +48,28 @@ struct OnboardingView: View {
 
             footer
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, Theme.Space.tight)
     }
 
     private func pageView(_ item: OnboardingPage) -> some View {
         ScrollView {
-            VStack(spacing: 28) {
+            VStack(spacing: Theme.Space.large + 4) {
                 OnboardingArt(symbol: item.symbol)
-                    .padding(.top, 24)
+                    .padding(.top, Theme.Space.large)
 
-                VStack(spacing: 12) {
+                VStack(spacing: Theme.Space.small) {
                     Text(item.title)
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(Theme.TypeScale.display)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(item.message)
                         .font(.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 28)
+                .padding(.horizontal, Theme.Space.large + 4)
 
                 Spacer(minLength: 0)
             }
@@ -79,11 +79,11 @@ struct OnboardingView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 18) {
-            HStack(spacing: 8) {
+        VStack(spacing: Theme.Space.medium + 2) {
+            HStack(spacing: Theme.Space.tight) {
                 ForEach(pages.indices, id: \.self) { index in
                     Capsule()
-                        .fill(index == page ? Theme.accent : Color.secondary.opacity(0.3))
+                        .fill(index == page ? Theme.accent : Theme.textTertiary.opacity(0.4))
                         .frame(width: index == page ? 22 : 7, height: 7)
                 }
             }
@@ -99,29 +99,29 @@ struct OnboardingView: View {
                     withAnimation(.smooth(duration: 0.4)) { showsPlanForm = true }
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, Theme.Space.large)
         }
-        .padding(.bottom, 12)
+        .padding(.bottom, Theme.Space.small)
     }
 
     // MARK: - Plan step
 
     private var planStep: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: Theme.Space.medium + 2) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Your plan")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(Theme.TypeScale.display)
                     Text("GlassData needs this once. You can change it later in Settings.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.top, 16)
+                .padding(.top, Theme.Space.medium)
 
                 PlanFormView(mode: .setup)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Theme.Space.screen)
             .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
@@ -150,9 +150,9 @@ struct OnboardingArt: View {
                 .frame(width: 158, height: 244)
                 .overlay(
                     RoundedRectangle(cornerRadius: 40, style: .continuous)
-                        .strokeBorder(.white.opacity(0.4), lineWidth: 1)
+                        .strokeBorder(Theme.glassEdgeTop, lineWidth: 1)
                 )
-                .shadow(color: .black.opacity(0.28), radius: 32, x: 0, y: 18)
+                .shadow(color: Theme.glassShadow, radius: 30, x: 0, y: 16)
 
             Image(systemName: symbol)
                 .font(.system(size: 54, weight: .light))
@@ -161,7 +161,7 @@ struct OnboardingArt: View {
             VStack {
                 Spacer()
                 Capsule()
-                    .fill(.white.opacity(0.35))
+                    .fill(Theme.chipFill)
                     .frame(width: 46, height: 5)
                     .offset(y: 100)
             }

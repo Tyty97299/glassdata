@@ -18,7 +18,7 @@ struct SpeedCard: View {
                       systemImage: "bolt.fill")
             Text("Measured between two counter reads, about once a second.")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
         }
     }
 }
@@ -37,17 +37,17 @@ struct SpeedTile: View {
                     .foregroundStyle(tint)
                 Text(title)
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
             Text(ByteText.speed(bytesPerSecond))
-                .font(.system(.title3, design: .rounded, weight: .semibold))
-                .monospacedDigit()
+                .font(Theme.TypeScale.figure(.title3))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .chipSurface(cornerRadius: 16)
+        .padding(Theme.Space.small)
+        .chipSurface(cornerRadius: Theme.Radius.control)
         .accessibilityElement(children: .combine)
     }
 }
@@ -72,7 +72,7 @@ struct TotalsCard: View {
                 StatChip(value: outParts.value, unit: outParts.unit, label: "Wi-Fi out")
             }
 
-            Divider().overlay(.white.opacity(0.1))
+            Divider().overlay(Theme.hairline)
 
             MetricRow(title: "Both received",
                       value: ByteText.full(stats.totalReceived),
@@ -86,7 +86,7 @@ struct TotalsCard: View {
 
             Text("Counted per interface, each direction on its own.")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.textTertiary)
         }
     }
 }
