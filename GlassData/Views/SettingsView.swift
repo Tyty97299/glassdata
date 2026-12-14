@@ -24,9 +24,7 @@ struct SettingsView: View {
                 }
                 .padding(.top, 6)
 
-                if scheduler.authorization == .denied {
-                    permissionCard
-                }
+                NotificationPermissionCard()
 
                 planCard
                 trackingCard
@@ -80,19 +78,6 @@ struct SettingsView: View {
     }
 
     // MARK: - Cards
-
-    private var permissionCard: some View {
-        Card("Notifications are off") {
-            Text("iOS blocks GlassData alerts. Turn them on in the app's own settings.")
-                .font(.caption)
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            SecondaryButton(title: "Open iPhone Settings", systemImage: "gearshape") {
-                scheduler.openSystemSettings()
-            }
-        }
-    }
 
     private var planCard: some View {
         Card("Plan") {
@@ -372,5 +357,80 @@ struct SettingsView: View {
         let formatter = NumberFormatter()
         formatter.numberStyle = .ordinal
         return formatter.string(from: NSNumber(value: day)) ?? "\(day)"
+    }
+}
+
+// MARK: - Notification permission
+
+/// The true answer from iOS, the reason no pop-up appeared, and one button that does the right
+/// next step: ask, open iPhone Settings, or nothing.
+struct NotificationPermissionCard: View {
+    @Environment(UsageStore.self) private var store
+    @State private var isAsking = false
+
+    private var scheduler: NotificationScheduler { .shared }
+
+    var body: some View {
+        Card("Notification permission") {
+            MetricRow(title: "Status",
+                      value: scheduler.permissionState.label,
+                      systemImage: statusSymbol,
+                      tint: statusTint)
+
+            Text(scheduler.permissionExplanation)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            switch scheduler.permissionAction {
+            case .request:
+                PrimaryButton(title: "Enable notifications",
+                              systemImage: "bell.badge",
+                              isEnabled: isAsking == false) {
+                    ask()
+                }
+            case .openSystemSettings:
+                SecondaryButton(title: "Open iPhone Settings", systemImage: "gearshape") {
+                    Haptics.tap()
+                    scheduler.openSystemSettings()
+                }
+            case .none:
+                Text("Notifications are on. The alerts on the next screen are live.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .task { await scheduler.refreshAuthorization() }
+    }
+
+    private func ask() {
+        isAsking = true
+        Haptics.tap()
+        Task {
+            _ = await store.requestNotifications()
+            await scheduler.refreshAuthorization()
+            isAsking = false
+            if scheduler.permissionState.allowsNotifications {
+                Haptics.success()
+            }
+        }
+    }
+
+    private var statusSymbol: String {
+        switch scheduler.permissionState {
+        case .notDetermined: return "questionmark.circle"
+        case .denied: return "bell.slash"
+        case .authorized: return "bell.badge"
+        case .provisional: return "bell"
+        }
+    }
+
+    private var statusTint: Color {
+        switch scheduler.permissionState {
+        case .notDetermined: return Theme.textSecondary
+        case .denied: return Theme.danger
+        case .authorized, .provisional: return Theme.accent
+        }
     }
 }
