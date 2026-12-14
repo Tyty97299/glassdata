@@ -27,16 +27,31 @@ struct SnapshotProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
-        completion(SnapshotEntry(date: Date(),
-                                 snapshot: context.isPreview ? .preview : .load(),
-                                 isPreview: context.isPreview))
+        if context.isPreview {
+            completion(SnapshotEntry(date: Date(), snapshot: .preview, isPreview: true))
+            return
+        }
+        // The widget uses the same sampler as the app, so its wake is counted too.
+        completion(SnapshotEntry(date: Date(), snapshot: sampleNow()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        let entry = SnapshotEntry(date: Date(), snapshot: .load())
+        let entry = SnapshotEntry(date: Date(), snapshot: sampleNow())
         let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date())
             ?? Date().addingTimeInterval(1800)
         completion(Timeline(entries: [entry], policy: .after(next)))
+    }
+
+    /// Takes one sample through the shared sampler and adds what it saw to the stored snapshot.
+    private func sampleNow() -> WidgetSnapshot {
+        let sample = DeviceSampler.shared.sample(at: Date(), source: .widget)
+        var snapshot = WidgetSnapshot.load()
+        guard sample.hasNewData else { return snapshot }
+        snapshot.mobileBytes &+= sample.mobileBytes
+        snapshot.wifiBytes &+= sample.wifiBytes
+        snapshot.updatedAt = Date()
+        snapshot.save()
+        return snapshot
     }
 }
 
