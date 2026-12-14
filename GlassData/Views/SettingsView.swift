@@ -8,7 +8,10 @@ struct SettingsView: View {
     @State private var correctionText = ""
     @State private var showsResetConfirm = false
     @State private var showsDiagnostics = false
+    @State private var showsNotifications = false
     @State private var exportFile: ExportFile?
+
+    private var scheduler: NotificationScheduler { .shared }
 
     var body: some View {
         ScrollView {
@@ -20,10 +23,14 @@ struct SettingsView: View {
                 }
                 .padding(.top, 6)
 
+                if scheduler.authorization == .denied {
+                    permissionCard
+                }
+
                 planCard
                 trackingCard
                 themeCard
-                alertsCard
+                notificationsCard
                 dataCard
                 diagnosticsCard
                 aboutCard
@@ -32,6 +39,7 @@ struct SettingsView: View {
             .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
+        .task { await scheduler.refreshAuthorization() }
         .sheet(isPresented: $showsPlanEditor) {
             NavigationStack {
                 ScrollView {
@@ -51,6 +59,9 @@ struct SettingsView: View {
         .sheet(isPresented: $showsDiagnostics) {
             DiagnosticsView()
         }
+        .sheet(isPresented: $showsNotifications) {
+            NotificationsView()
+        }
         .sheet(item: $exportFile) { file in
             ShareSheet(items: [file.url])
         }
@@ -68,6 +79,19 @@ struct SettingsView: View {
     }
 
     // MARK: - Cards
+
+    private var permissionCard: some View {
+        Card("Notifications are off") {
+            Text("iOS blocks GlassData alerts. Turn them on in the app's own settings.")
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            SecondaryButton(title: "Open iPhone Settings", systemImage: "gearshape") {
+                scheduler.openSystemSettings()
+            }
+        }
+    }
 
     private var planCard: some View {
         Card("Plan") {
@@ -135,55 +159,31 @@ struct SettingsView: View {
         }
     }
 
-    private var alertsCard: some View {
-        Card("Alerts") {
-            Toggle(isOn: Binding(get: { store.alertsEnabled },
-                                 set: { newValue in
-                                     store.setAlerts(newValue)
-                                     Haptics.tap()
-                                 })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Tell me before the cap")
-                        .font(.subheadline.weight(.medium))
-                    Text("Local notifications only. Nothing is sent to a server.")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.textSecondary)
-                }
+    private var notificationsCard: some View {
+        Card("Notifications") {
+            Button {
+                Haptics.tap()
+                showsNotifications = true
+            } label: {
+                MetricRow(title: "Alerts and summaries",
+                          value: notificationValue,
+                          systemImage: "bell.badge")
             }
-            .tint(Theme.accent)
+            .buttonStyle(PressableStyle())
+            .foregroundStyle(Theme.textPrimary)
 
-            HStack(spacing: Theme.Space.tight) {
-                ForEach([50, 80, 90, 100], id: \.self) { value in
-                    let isOn = store.alertThresholds.contains(value)
-                    Button {
-                        toggleThreshold(value)
-                    } label: {
-                        Text("\(value)%")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(isOn ? Theme.onAccent : Theme.textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background {
-                                if isOn {
-                                    Capsule().fill(Theme.primaryGradient)
-                                } else {
-                                    Capsule().fill(Theme.chipFill)
-                                }
-                            }
-                            .overlay(Capsule().strokeBorder(isOn ? Theme.glassEdgeTop : Theme.hairline, lineWidth: 0.7))
-                    }
-                    .buttonStyle(PressableStyle())
-                    .disabled(store.alertsEnabled == false)
-                    .opacity(store.alertsEnabled ? 1 : 0.4)
-                    .accessibilityLabel("Alert at \(value) percent")
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
-
-            Text("A renewal reminder is also set for the last day of each period.")
+            Text("Limit warnings, the forecast, renewal, daily and weekly summaries, quiet hours. All local.")
                 .font(.caption2)
                 .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var notificationValue: String {
+        let settings = store.notifications
+        guard settings.isEnabled else { return "off" }
+        guard settings.limitEnabled else { return "on" }
+        return "\(settings.thresholds.count) limits"
     }
 
     private var dataCard: some View {
@@ -331,17 +331,6 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
-    }
-
-    private func toggleThreshold(_ value: Int) {
-        var thresholds = store.alertThresholds
-        if let index = thresholds.firstIndex(of: value) {
-            thresholds.remove(at: index)
-        } else {
-            thresholds.append(value)
-        }
-        store.setThresholds(thresholds)
-        Haptics.tap()
     }
 
     private func ordinal(_ day: Int) -> String {
