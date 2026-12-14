@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var showsCorrection = false
     @State private var correctionText = ""
     @State private var showsResetConfirm = false
+    @State private var showsDiagnostics = false
     @State private var exportFile: ExportFile?
 
     var body: some View {
@@ -23,6 +24,7 @@ struct SettingsView: View {
                 trackingCard
                 alertsCard
                 dataCard
+                diagnosticsCard
                 aboutCard
             }
             .padding(.horizontal, 20)
@@ -44,6 +46,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showsCorrection) {
             correctionSheet
+        }
+        .sheet(isPresented: $showsDiagnostics) {
+            DiagnosticsView()
         }
         .sheet(item: $exportFile) { file in
             ShareSheet(items: [file.url])
@@ -202,6 +207,26 @@ struct SettingsView: View {
                 }
             }
             .buttonStyle(PressableStyle())
+        }
+    }
+
+    private var diagnosticsCard: some View {
+        Card("Diagnostics") {
+            Button {
+                Haptics.tap()
+                showsDiagnostics = true
+            } label: {
+                MetricRow(title: "Counter diagnostics",
+                          value: store.countersReadable ? "reading" : "no counters",
+                          systemImage: "waveform.path.ecg")
+            }
+            .buttonStyle(PressableStyle())
+            .foregroundStyle(.primary)
+
+            Text("Shows every interface the phone returns, which API supplied it, and the raw byte counts.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
