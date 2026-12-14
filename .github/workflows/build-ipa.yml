@@ -44,6 +44,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=1.6.0 \
+            CURRENT_PROJECT_VERSION=7 \
             build 2>&1 | tee /tmp/xcodebuild.log
 
       - name: Report build errors
@@ -100,20 +102,20 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5.0
-          name: GlassData 1.5 (unsigned)
+          tag_name: v1.6.0
+          name: GlassData 1.6 (unsigned)
           body: |
             Unsigned GlassData build, made by GitHub Actions on a macOS runner.
 
-            1.5 counts more accurately. The app, the widget, a background refresh
-            and a longer catch-up task all feed one shared sampler, which keeps every
-            interface apart and refuses an older sample, so nothing is counted twice.
-            A counter that resets adds only its new value, a vanished interface starts
-            clean when it returns, and a carrier figure can be kept beside the counted
-            total without changing it. Diagnostics now shows how complete the count is.
-            Statistics opens with an AI Overview written on the iPhone by Apple's
-            on-device model, with a plain summary when that model is not available.
-            The themes, the statistics, the notifications and the widget are unchanged.
+            1.6 fixes the notification permission. The app asks iOS once for alert
+            permission while it is on screen, so the system pop-up appears. Settings now
+            shows the true status: not asked, blocked, on, or quiet delivery. A new card
+            explains why no pop-up appeared and holds one button: Enable notifications
+            when iOS has not asked, or Open iPhone Settings when the answer was blocked.
+            When permission is granted, the limit warnings, the daily summary and quiet
+            hours are scheduled at once, with no relaunch. The counters, Diagnostics,
+            Statistics, background refresh, the widget, reset handling and the AI
+            Overview are unchanged.
 
             Install with Sideloadly or AltStore using your own Apple ID. The app
             is not signed by Apple, so it cannot go on the App Store, and it must
