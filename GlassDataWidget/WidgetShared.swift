@@ -1,15 +1,18 @@
 import WidgetKit
 import SwiftUI
 
-/// The widget palette. It stays dark on purpose, so the glass ring reads on any wallpaper.
+/// The widget palette, in both appearances, so the glass ring reads on any wallpaper.
 enum WidgetTheme {
-    static let accent = Color(red: 0.21, green: 0.90, blue: 0.76)
-    static let accentDeep = Color(red: 0.22, green: 0.71, blue: 1.0)
+    static let accent = Color(light: 0x009E86, dark: 0x35E6C3)
+    static let accentDeep = Color(light: 0x0A7BC4, dark: 0x38B6FF)
     static let gradient = LinearGradient(colors: [accentDeep, accent],
                                          startPoint: .topLeading,
                                          endPoint: .bottomTrailing)
-    static let inkTop = Color(red: 0.05, green: 0.08, blue: 0.13)
-    static let inkBottom = Color(red: 0.02, green: 0.13, blue: 0.15)
+    static let inkTop = Color(light: 0xF8FBFF, dark: 0x0D1520)
+    static let inkBottom = Color(light: 0xE2ECF9, dark: 0x02201F)
+    static let textPrimary = Color(light: 0x0C1622, dark: 0xFFFFFF)
+    static let textSecondary = Color(light: 0x46556D, dark: 0xFFFFFF)
+    static let ringTrack = Color(light: 0x0C1622, lightAlpha: 0.10, dark: 0xFFFFFF, darkAlpha: 0.12)
 }
 
 struct SnapshotEntry: TimelineEntry {
@@ -45,7 +48,7 @@ struct WidgetBackground: View {
                            startPoint: .topLeading,
                            endPoint: .bottomTrailing)
             Circle()
-                .fill(WidgetTheme.accent.opacity(0.28))
+                .fill(WidgetTheme.accent.opacity(0.22))
                 .blur(radius: 44)
                 .offset(x: 70, y: -60)
         }
@@ -60,14 +63,14 @@ struct DataRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.12), lineWidth: lineWidth)
+                .stroke(WidgetTheme.ringTrack, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(max(fraction, 0), 1))
                 .stroke(WidgetTheme.gradient,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Circle()
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+                .strokeBorder(WidgetTheme.ringTrack, lineWidth: 0.8)
         }
     }
 }
@@ -81,10 +84,10 @@ struct WidgetEmptyView: View {
                 .foregroundStyle(WidgetTheme.accent)
             Text("Open GlassData")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(WidgetTheme.textPrimary)
             Text("Set your plan to see the count here.")
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(WidgetTheme.textSecondary.opacity(0.85))
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
