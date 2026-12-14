@@ -12,11 +12,15 @@ final class UsageStore {
     /// The raw counters from the last read, shown on the Diagnostics screen.
     private(set) var lastSnapshot = CounterSnapshot()
     private(set) var countersReadable = false
+    /// Live receive and send rate, in bytes per second, from the last two reads.
+    private(set) var liveDownloadBytesPerSecond: Double = 0
+    private(set) var liveUploadBytesPerSecond: Double = 0
 
     private let defaults: UserDefaults
     private let storageKey = "glassdata.state.v1"
     private var samplingLoop: Task<Void, Never>?
     private var lastWidgetPush = Date.distantPast
+    private var lastSaveAt = Date.distantPast
 
     init(defaults: UserDefaults = WidgetSnapshot.sharedDefaults) {
         self.defaults = defaults
@@ -43,6 +47,18 @@ final class UsageStore {
     var analytics: PeriodAnalytics? {
         guard let period = state.current else { return nil }
         return UsageMath.analytics(period: period, history: state.history, now: now)
+    }
+
+    /// Every number the Statistics screen needs, from stored data only.
+    var statistics: Statistics? {
+        guard state.current != nil else { return nil }
+        return Statistics.make(state: state, now: now)
+    }
+
+    /// The fastest combined rate seen today.
+    var peakRateBytesPerSecond: Double {
+        guard let day = state.peakRateDay, Calendar.current.isDateInToday(day) else { return 0 }
+        return state.peakRateBytesPerSecond
     }
 
     var history: [UsagePeriod] { state.history }
@@ -107,8 +123,20 @@ final class UsageStore {
         lastSnapshot = snapshot
         countersReadable = snapshot.relevant.isEmpty == false
 
+        let previousSample = lastSampleAt
         let outcome = UsageEngine.sample(state: &state, snapshot: snapshot, at: now)
         lastSampleAt = now
+
+        if previousSample > .distantPast {
+            let gap = now.timeIntervalSince(previousSample)
+            if gap >= 0.4, gap <= 30 {
+                liveDownloadBytesPerSecond = Double(outcome.addedReceived) / gap
+                liveUploadBytesPerSecond = Double(outcome.addedSent) / gap
+            } else if gap > 30 {
+                liveDownloadBytesPerSecond = 0
+                liveUploadBytesPerSecond = 0
+            }
+        }
 
         if outcome.crossedThresholds.isEmpty == false {
             let remaining = summary?.remainingBytes
@@ -118,8 +146,10 @@ final class UsageStore {
                                                    isUnlimited: plan?.isUnlimited ?? false)
             }
         }
-        // Saved on every sample, so a restart picks up where the counters were.
-        save()
+        // Saved whenever the counters move, and at least every 10 seconds.
+        if outcome.hasNewData || now.timeIntervalSince(lastSaveAt) > 10 {
+            save()
+        }
 
         if reloadWidgets || now.timeIntervalSince(lastWidgetPush) > 60 {
             pushWidgetSnapshot()
@@ -219,6 +249,7 @@ final class UsageStore {
     private func save() {
         guard let data = try? JSONEncoder().encode(state) else { return }
         defaults.set(data, forKey: storageKey)
+        lastSaveAt = Date()
     }
 
     private func pushWidgetSnapshot() {
