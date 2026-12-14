@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// A live look at the raw interface counters. This is how the reader is confirmed on a real phone.
+/// A live look at the raw counters and at how complete the count is.
 struct DiagnosticsView: View {
     @Environment(UsageStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
     @State private var snapshot = CounterSnapshot()
+    @State private var report = SamplerReport()
     @State private var lastUpdate = Date.distantPast
+    @State private var backgroundAllowed = true
 
     private var others: [InterfaceReading] {
         snapshot.interfaces.filter { $0.matters == false }
@@ -16,6 +18,7 @@ struct DiagnosticsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Theme.Space.gutter) {
+                    accuracyCard
                     readCard
                     relevantCard
                     othersCard
@@ -38,6 +41,41 @@ struct DiagnosticsView: View {
 
     // MARK: - Cards
 
+    private var accuracyCard: some View {
+        Card("Accuracy") {
+            MetricRow(title: "Samples taken today",
+                      value: "\(report.samplesToday)",
+                      systemImage: "number")
+            MetricRow(title: "Longest gap today",
+                      value: report.samplesToday == 0 ? "—" : ByteText.duration(report.longestGapToday),
+                      systemImage: "timer")
+            MetricRow(title: "Counter resets seen",
+                      value: report.resetsTotal == report.resetsToday
+                          ? "\(report.resetsTotal)"
+                          : "\(report.resetsToday) today, \(report.resetsTotal) in all",
+                      systemImage: "arrow.triangle.2.circlepath")
+            MetricRow(title: "Missing intervals",
+                      value: "\(report.missingToday)",
+                      systemImage: "clock.badge.exclamationmark")
+            MetricRow(title: "Background refresh",
+                      value: backgroundAllowed ? "on" : "off in iPhone Settings",
+                      systemImage: "arrow.clockwise.circle")
+            MetricRow(title: "Widget sampling",
+                      value: widgetState,
+                      systemImage: "square.grid.2x2")
+
+            Text("A sample is taken by the app, the widget and the two background tasks. All of them write to one shared store, and a sample older than the stored one is ignored, so nothing is counted twice.")
+                .font(.caption2)
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var widgetState: String {
+        guard let last = report.lastWidgetSampleAt else { return "no sample yet" }
+        return "last at \(last.formatted(date: .omitted, time: .shortened))"
+    }
+
     private var readCard: some View {
         Card("Read") {
             MetricRow(title: "Source",
@@ -49,9 +87,11 @@ struct DiagnosticsView: View {
             MetricRow(title: "Live read",
                       value: lastUpdate == .distantPast ? "waiting" : lastUpdate.formatted(date: .omitted, time: .standard),
                       systemImage: "clock")
-            MetricRow(title: "App sample",
-                      value: store.lastSampleAt == .distantPast ? "not yet" : store.lastSampleAt.formatted(date: .omitted, time: .standard),
-                      systemImage: "arrow.clockwise")
+            MetricRow(title: "Last shared sample",
+                      value: report.lastAcceptedAt == .distantPast
+                          ? "not yet"
+                          : report.lastAcceptedAt.formatted(date: .omitted, time: .standard),
+                      systemImage: "checkmark.seal")
 
             if snapshot.relevant.isEmpty {
                 Text("No en0, en1 or pdp_ip interface came back. The counters cannot move until one appears here.")
@@ -131,7 +171,7 @@ struct DiagnosticsView: View {
     }
 
     private var footnote: some View {
-        Text("These numbers are the phone's own counters since it last started. They are not the carrier's figure.")
+        Text("These numbers are the phone's own counters since it last started. They are not the carrier's figure. Each interface is kept apart, so one bearer resetting cannot hide another.")
             .font(.caption2)
             .foregroundStyle(Theme.textTertiary)
             .multilineTextAlignment(.center)
@@ -143,6 +183,8 @@ struct DiagnosticsView: View {
     private func pollForever() async {
         while Task.isCancelled == false {
             snapshot = NetworkCounters.read()
+            report = store.accuracyReport()
+            backgroundAllowed = await MainActor.run { BackgroundWork.refreshAllowed }
             lastUpdate = Date()
             try? await Task.sleep(for: .seconds(1))
         }
