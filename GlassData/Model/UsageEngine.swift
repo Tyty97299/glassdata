@@ -9,30 +9,42 @@ struct SampleOutcome: Sendable {
     var hasNewData: Bool { addedMobile > 0 || addedWifi > 0 }
 }
 
-/// Turns raw interface counters into per-period, per-day totals.
+/// Turns raw per-interface counters into per-period, per-day totals.
 enum UsageEngine {
     static func sample(state: inout TrackerState,
-                       counters: InterfaceCounters,
+                       snapshot: CounterSnapshot,
                        at now: Date,
                        calendar: Calendar = .current) -> SampleOutcome {
         var outcome = SampleOutcome()
+        let readings = snapshot.readingsByName
 
         guard state.isTrackingEnabled else {
             // Tracking off: move the baseline forward so paused traffic is not counted later.
-            state.lastCounter = CounterReading(wifiBytes: counters.wifiBytes,
-                                               cellularBytes: counters.cellularBytes,
-                                               takenAt: now)
+            baseline(state: &state, snapshot: snapshot, at: now)
             return outcome
         }
         guard state.plan != nil else { return outcome }
 
         outcome.startedNewPeriod = preparePeriod(state: &state, at: now, calendar: calendar)
 
-        if let previous = state.lastCounter, counters.isEmpty == false, var period = state.current {
-            let mobileDelta = delta(counters.cellularBytes, previous.cellularBytes)
-            let wifiDelta = delta(counters.wifiBytes, previous.wifiBytes)
+        if let previous = state.lastReadings, readings.isEmpty == false, var period = state.current {
+            var mobileDelta: UInt64 = 0
+            var wifiDelta: UInt64 = 0
+
+            // Each interface is compared on its own, so one resetting bearer can not
+            // swallow the increase of another one.
+            for reading in readings.values {
+                let delta = counterDelta(current: reading.total, previous: previous[reading.name]?.total)
+                guard delta > 0 else { continue }
+                if reading.isCellular {
+                    mobileDelta &+= delta
+                } else if reading.isWifi {
+                    wifiDelta &+= delta
+                }
+            }
+
             if mobileDelta > 0 || wifiDelta > 0 {
-                let from = min(previous.takenAt, now)
+                let from = min(state.lastReadAt ?? now, now)
                 // A gap since the last sample is spread over the days it covers, so closing the
                 // app for a week does not put a week of data on today's bar.
                 spread(mobileDelta, from: from, to: now, mobile: true, period: &period, calendar: calendar)
@@ -44,11 +56,15 @@ enum UsageEngine {
             }
         }
 
-        state.lastCounter = CounterReading(wifiBytes: counters.wifiBytes,
-                                           cellularBytes: counters.cellularBytes,
-                                           takenAt: now)
+        baseline(state: &state, snapshot: snapshot, at: now)
         outcome.crossedThresholds = recordThresholds(state: &state)
         return outcome
+    }
+
+    /// Remembers the raw counters without adding anything to a period.
+    static func baseline(state: inout TrackerState, snapshot: CounterSnapshot, at now: Date) {
+        state.lastReadings = snapshot.readingsByName
+        state.lastReadAt = now
     }
 
     /// Starts a new period when the plan window rolls over. Returns true when it did.
@@ -76,14 +92,12 @@ enum UsageEngine {
 
     /// Manual reset: keep the window, clear the totals, and re-baseline the counters.
     static func reset(state: inout TrackerState,
-                      counters: InterfaceCounters,
+                      snapshot: CounterSnapshot,
                       at now: Date,
                       calendar: Calendar = .current) {
         guard let current = state.current else { return }
         state.current = UsagePeriod(start: current.start, end: current.end)
-        state.lastCounter = CounterReading(wifiBytes: counters.wifiBytes,
-                                           cellularBytes: counters.cellularBytes,
-                                           takenAt: now)
+        baseline(state: &state, snapshot: snapshot, at: now)
     }
 
     /// Overwrites the mobile total, for the one-time correction against the carrier.
@@ -121,9 +135,11 @@ enum UsageEngine {
 
     // MARK: - Internals
 
-    /// A counter that drops has restarted (reboot or interface reset). Count what it shows now.
-    private static func delta(_ current: UInt64, _ previous: UInt64) -> UInt64 {
-        current >= previous ? current - previous : current
+    /// A counter that drops restarted (reboot or interface reset). Add only the new value,
+    /// never a negative delta.
+    private static func counterDelta(current: UInt64, previous: UInt64?) -> UInt64 {
+        guard let previous else { return 0 }   // First read of an interface is a baseline.
+        return current >= previous ? current - previous : current
     }
 
     private static func archive(_ period: UsagePeriod, in state: inout TrackerState) {

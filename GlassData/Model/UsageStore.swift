@@ -9,7 +9,9 @@ final class UsageStore {
     private(set) var state: TrackerState
     private(set) var now: Date = Date()
     private(set) var lastSampleAt: Date = .distantPast
-    private(set) var countersReadable = true
+    /// The raw counters from the last read, shown on the Diagnostics screen.
+    private(set) var lastSnapshot = CounterSnapshot()
+    private(set) var countersReadable = false
 
     private let defaults: UserDefaults
     private let storageKey = "glassdata.state.v1"
@@ -88,8 +90,9 @@ final class UsageStore {
     private func startSamplingLoop() {
         guard samplingLoop == nil else { return }
         samplingLoop = Task { [weak self] in
+            // Once a second while the app is in the foreground.
             while Task.isCancelled == false {
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(1))
                 guard Task.isCancelled == false else { break }
                 self?.sample()
             }
@@ -100,10 +103,11 @@ final class UsageStore {
 
     func sample(reloadWidgets: Bool = false) {
         now = Date()
-        let counters = NetworkCounters.read()
-        countersReadable = counters.isEmpty == false
+        let snapshot = NetworkCounters.read(at: now)
+        lastSnapshot = snapshot
+        countersReadable = snapshot.relevant.isEmpty == false
 
-        let outcome = UsageEngine.sample(state: &state, counters: counters, at: now)
+        let outcome = UsageEngine.sample(state: &state, snapshot: snapshot, at: now)
         lastSampleAt = now
 
         if outcome.crossedThresholds.isEmpty == false {
@@ -114,6 +118,7 @@ final class UsageStore {
                                                    isUnlimited: plan?.isUnlimited ?? false)
             }
         }
+        // Saved on every sample, so a restart picks up where the counters were.
         save()
 
         if reloadWidgets || now.timeIntervalSince(lastWidgetPush) > 60 {
@@ -148,10 +153,8 @@ final class UsageStore {
             state.current = UsagePeriod(start: window.start, end: window.end)
         }
 
-        let counters = NetworkCounters.read()
-        state.lastCounter = CounterReading(wifiBytes: counters.wifiBytes,
-                                           cellularBytes: counters.cellularBytes,
-                                           takenAt: Date())
+        // The counters at this moment become the baseline, so nothing counted before is repeated.
+        UsageEngine.baseline(state: &state, snapshot: NetworkCounters.read(), at: Date())
         if let carrierUsageBytes {
             UsageEngine.correctMobileTotal(state: &state, to: carrierUsageBytes, at: Date())
         }
@@ -167,7 +170,8 @@ final class UsageStore {
         if enabled {
             sample()
         } else {
-            state.lastCounter = nil
+            state.lastReadings = nil
+            state.lastReadAt = nil
         }
         save()
         pushWidgetSnapshot()
@@ -195,8 +199,7 @@ final class UsageStore {
     }
 
     func resetPeriod() {
-        let counters = NetworkCounters.read()
-        UsageEngine.reset(state: &state, counters: counters, at: Date())
+        UsageEngine.reset(state: &state, snapshot: NetworkCounters.read(), at: Date())
         now = Date()
         save()
         pushWidgetSnapshot()
