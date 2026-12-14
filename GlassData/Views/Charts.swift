@@ -9,37 +9,54 @@ struct DayBarChart: View {
         max(1, days.count / 5)
     }
 
+    private var peak: DayUsage? {
+        guard let best = days.max(by: { $0.mobileBytes < $1.mobileBytes }), best.mobileBytes > 0 else {
+            return nil
+        }
+        return best
+    }
+
     var body: some View {
         Chart(days) { day in
             BarMark(x: .value("Day", day.date, unit: .day),
                     y: .value("Mobile", Double(day.mobileBytes)))
-                .cornerRadius(5)
+                .cornerRadius(6)
                 .foregroundStyle(Theme.barGradient)
+                .annotation(position: .top, spacing: 2) {
+                    // Only the busiest day carries a value label.
+                    if let peak, Calendar.current.isDate(peak.date, inSameDayAs: day.date) {
+                        Text(ByteText.full(day.mobileBytes))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize()
+                    }
+                }
         }
+        .chartYScale(domain: 0...max(1, Double(peak?.mobileBytes ?? 0) * 1.35))
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: stride)) { value in
                 AxisValueLabel {
                     if let date = value.as(Date.self) {
                         Text(date, format: .dateTime.day())
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine().foregroundStyle(.white.opacity(0.08))
+                AxisGridLine().foregroundStyle(Theme.gridLine)
                 AxisValueLabel {
                     if let bytes = value.as(Double.self) {
                         Text(ByteText.full(UInt64(max(0, bytes))))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
         }
-        .frame(height: 168)
+        .frame(height: 176)
         .accessibilityLabel("Mobile data for each day of this period")
     }
 }
@@ -51,9 +68,7 @@ struct RunningTotalChart: View {
     var body: some View {
         Chart(points) { point in
             AreaMark(x: .value("Day", point.date), y: .value("Total", Double(point.total)))
-                .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.35), Theme.accent.opacity(0.02)],
-                                                startPoint: .top,
-                                                endPoint: .bottom))
+                .foregroundStyle(Theme.lineFill)
                 .interpolationMethod(.monotone)
 
             LineMark(x: .value("Day", point.date), y: .value("Total", Double(point.total)))
@@ -67,7 +82,7 @@ struct RunningTotalChart: View {
                     if let date = value.as(Date.self) {
                         Text(date, format: .dateTime.day().month(.abbreviated))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
@@ -87,9 +102,7 @@ struct ProjectionChart: View {
         Chart {
             ForEach(actual) { point in
                 AreaMark(x: .value("Day", point.date), y: .value("Used", Double(point.total)))
-                    .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.3), Theme.accent.opacity(0.02)],
-                                                    startPoint: .top,
-                                                    endPoint: .bottom))
+                    .foregroundStyle(Theme.lineFill)
                     .interpolationMethod(.monotone)
 
                 LineMark(x: .value("Day", point.date), y: .value("Used", Double(point.total)))
