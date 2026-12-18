@@ -24,6 +24,12 @@ final class UsageStore {
 
     init(defaults: UserDefaults = WidgetSnapshot.sharedDefaults) {
         self.defaults = defaults
+        #if targetEnvironment(simulator)
+        if LaunchOptions.isDemo {
+            self.state = DemoData.makeState(now: Date())
+            return
+        }
+        #endif
         if let data = defaults.data(forKey: storageKey),
            let saved = try? JSONDecoder().decode(TrackerState.self, from: data) {
             self.state = saved
@@ -65,6 +71,15 @@ final class UsageStore {
         guard state.current != nil else { return nil }
         return Statistics.make(state: state, now: now)
     }
+
+    /// Weekday, time-of-day and month patterns, today against usual, and predictions.
+    var patterns: UsagePatterns {
+        UsagePatterns.analyze(state: state,
+                              now: now,
+                              unusualFactor: state.notifications.unusualFactor)
+    }
+
+    var isAIEnabled: Bool { state.aiEnabled }
 
     /// The fastest combined rate seen today.
     var peakRateBytesPerSecond: Double {
@@ -268,6 +283,53 @@ final class UsageStore {
                 save()
             }
         }
+
+        // Unusual use: today runs well above the usual pace by this hour. Once a day.
+        let dayStamp = dayStamp(now)
+        if settings.unusualEnabled {
+            let patterns = UsagePatterns.analyze(state: state,
+                                                 now: now,
+                                                 unusualFactor: settings.unusualFactor)
+            if patterns.today.isUnusual,
+               let usual = patterns.today.usualByNowBytes,
+               let level = patterns.today.unusualLevel {
+                let id = "unusual.\(dayStamp).\(Int(level * 10))"
+                if settings.hasFired(id) == false {
+                    let text = NotificationText.unusual(todayBytes: patterns.today.todayBytes,
+                                                        usualBytes: usual,
+                                                        factor: level)
+                    NotificationScheduler.shared.deliverLive(id: "\(NotificationScheduler.shared.prefix)\(id)",
+                                                             title: text.0,
+                                                             body: text.1,
+                                                             urgent: true)
+                    settings.markFired(id, at: now)
+                    state.notifications = settings
+                    save()
+                }
+            }
+        }
+
+        // Daily mobile budget: a soft reminder when today's mobile use reaches the mark.
+        if settings.dailyBudgetEnabled {
+            let limit = UInt64(settings.dailyBudgetMegabytes * 1_000_000)
+            let id = "dailybudget.\(dayStamp)"
+            if currentSummary.todayMobileBytes >= limit, settings.hasFired(id) == false {
+                let text = NotificationText.dailyBudget(todayMobile: currentSummary.todayMobileBytes,
+                                                        budgetBytes: limit)
+                NotificationScheduler.shared.deliverLive(id: "\(NotificationScheduler.shared.prefix)\(id)",
+                                                         title: text.0,
+                                                         body: text.1,
+                                                         urgent: false)
+                settings.markFired(id, at: now)
+                state.notifications = settings
+                save()
+            }
+        }
+    }
+
+    private func dayStamp(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d%02d%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     // MARK: - Setup and settings
@@ -279,6 +341,11 @@ final class UsageStore {
 
     func setAppearance(_ mode: Appearance) {
         state.appearance = mode
+        save()
+    }
+
+    func setAIEnabled(_ enabled: Bool) {
+        state.aiEnabled = enabled
         save()
     }
 
@@ -381,8 +448,10 @@ final class UsageStore {
     func clearAllData() {
         state = TrackerState(appearance: state.appearance,
                              isOnboardingComplete: state.isOnboardingComplete,
-                             installedAt: state.installedAt)
+                             installedAt: state.installedAt,
+                             aiEnabled: state.aiEnabled)
         save()
+        BriefService.clearCaches()
         WidgetSnapshot().save()
         DeviceSampler.shared.rebase(at: Date())
         WidgetCenter.shared.reloadAllTimelines()
@@ -402,9 +471,23 @@ final class UsageStore {
     }
 
     private func pushWidgetSnapshot() {
-        guard let plan, let summary else {
+        guard let summary else {
             WidgetSnapshot().save()
             return
+        }
+        let pattern = UsagePatterns.analyze(state: state, now: now)
+        let today = pattern.today
+        let usual = today.usualFullDayBytes ?? today.usualByNowBytes
+        let insight: String?
+        if today.unusualLevel != nil {
+            insight = "Running above your usual pace"
+        } else if let usual {
+            let names = Calendar.current.weekdaySymbols
+            let index = Calendar.current.component(.weekday, from: now) - 1
+            let dayName = names.indices.contains(index) ? names[index] : "day"
+            insight = "Usual \(dayName): \(ByteText.full(usual))"
+        } else {
+            insight = nil
         }
         WidgetSnapshot(hasPlan: true,
                        capBytes: summary.capBytes,
@@ -413,7 +496,11 @@ final class UsageStore {
                        daysLeft: summary.daysLeft,
                        periodEnd: summary.window.end,
                        dailyRateBytes: UInt64(max(0, summary.dailyRate)),
-                       updatedAt: now).save()
+                       updatedAt: now,
+                       todayBytes: today.todayBytes,
+                       todayUsualBytes: usual,
+                       todayPredictedBytes: today.predictedBytes,
+                       insightLine: insight).save()
     }
 
     /// Writes the CSV next to the app's temporary files and returns it for sharing.
