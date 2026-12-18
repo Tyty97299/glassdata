@@ -34,7 +34,7 @@ struct NotificationsView: View {
                     await store.refreshNotifications()
                     // Screenshot runs can open the sheet at the Patterns card or at the bottom.
                     if let target = LaunchOptions.notificationsScrollTarget {
-                        try? await Task.sleep(for: .milliseconds(500))
+                        try? await Task.sleep(for: .milliseconds(900))
                         proxy.scrollTo(target == "patterns" ? "patterns" : "bottom",
                                        anchor: target == "patterns" ? .top : .bottom)
                     }

@@ -174,6 +174,8 @@ struct TodayWidgetView: View {
                         .font(.caption2.weight(.bold))
                         .tracking(0.8)
                         .foregroundStyle(WidgetTheme.textSecondary.opacity(0.85))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     let parts = ByteText.split(predicted)
                     Text(parts.value)
                         .font(.system(size: 20, weight: .bold, design: .rounded))
@@ -185,7 +187,7 @@ struct TodayWidgetView: View {
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .foregroundStyle(WidgetTheme.accent)
                 }
-                .frame(maxWidth: 64, alignment: .trailing)
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .accessibilityElement(children: .ignore)
