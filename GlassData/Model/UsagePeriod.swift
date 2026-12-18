@@ -32,7 +32,7 @@ struct MinuteSample: Codable, Identifiable, Equatable, Sendable {
     var total: UInt64 { mobile &+ wifi }
 }
 
-/// One hour of traffic, rolled up from the minutes and kept for about 14 days.
+/// One hour of traffic, rolled up from the minutes and kept for about 35 days.
 struct HourSample: Codable, Identifiable, Equatable, Sendable {
     var id: Date { hour }
     var hour: Date

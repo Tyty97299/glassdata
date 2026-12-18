@@ -6,6 +6,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                let patterns = store.patterns
                 header
 
                 if let summary = store.summary {
@@ -13,6 +14,8 @@ struct HomeView: View {
                              thresholds: store.notifications.thresholds,
                              isLive: store.isTrackingEnabled)
 
+                    UnusualNotice(patterns: patterns)
+                    TodayGlanceCard(patterns: patterns)
                     SplitCard(summary: summary)
 
                     if summary.isUnlimited {
@@ -94,7 +97,7 @@ struct HomeView: View {
     }
 }
 
-/// Shown when the mobile total is at or above the cap.
+/// Shown when the total is at or above the cap.
 struct OverCapNotice: View {
     var summary: PeriodSummary
 

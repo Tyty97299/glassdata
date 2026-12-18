@@ -147,15 +147,16 @@ enum UsageEngine {
         if state.minutes.contains(where: { $0.minute < minuteCutoff }) {
             state.minutes.removeAll { $0.minute < minuteCutoff }
         }
-        let cutoff = now.addingTimeInterval(-14 * 86_400)
+        // Keep five weeks of hours, so the pattern engine has a wider baseline.
+        let cutoff = now.addingTimeInterval(-35 * 86_400)
         if state.hours.contains(where: { $0.hour < cutoff }) {
             state.hours.removeAll { $0.hour < cutoff }
         }
         if state.minutes.count > 3_200 {
             state.minutes.removeFirst(state.minutes.count - 3_200)
         }
-        if state.hours.count > 400 {
-            state.hours.removeFirst(state.hours.count - 400)
+        if state.hours.count > 1_000 {
+            state.hours.removeFirst(state.hours.count - 1_000)
         }
     }
 

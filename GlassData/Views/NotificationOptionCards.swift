@@ -10,6 +10,7 @@ struct NotificationOptionCards: View {
             renewalCard
             summariesCard
             liveCard
+            patternsCard
             quietCard
         }
     }
@@ -140,6 +141,48 @@ struct NotificationOptionCards: View {
                                range: 20...2_000,
                                step: 20,
                                keyPath: \.lowDailyMegabytes)
+            }
+        }
+    }
+
+    // MARK: Patterns and daily budget
+
+    private var patternsCard: some View {
+        Card("Patterns") {
+            NoteToggle(store: store,
+                       title: "Unusual use today",
+                       subtitle: "Warns when today reaches your chosen multiple of the usual amount by this time. Needs at least 3 past days with hourly samples.",
+                       keyPath: \.unusualEnabled)
+            if store.notifications.unusualEnabled {
+                NoteStepperRow(title: "Warn at",
+                               value: String(format: "%.1f× usual", store.notifications.unusualFactor),
+                               store: store,
+                               range: 1.5...3,
+                               step: 0.5,
+                               keyPath: \.unusualFactor)
+                Text("For example, 2× works when today is double the usual amount by this hour. One alert per day, outside quiet hours.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Divider().overlay(Theme.hairline)
+
+            NoteToggle(store: store,
+                       title: "Daily mobile budget",
+                       subtitle: "A soft reminder when today's mobile data reaches your own daily mark. Off by default.",
+                       keyPath: \.dailyBudgetEnabled)
+            if store.notifications.dailyBudgetEnabled {
+                NoteStepperRow(title: "Each day",
+                               value: ByteText.full(UInt64(store.notifications.dailyBudgetMegabytes * 1_000_000)),
+                               store: store,
+                               range: 100...20_000,
+                               step: 100,
+                               keyPath: \.dailyBudgetMegabytes)
+                Text("One reminder per day, outside quiet hours. It counts mobile data only.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

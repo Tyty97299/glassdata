@@ -42,6 +42,19 @@ struct NotificationSettings: Codable, Equatable, Sendable {
     var lowDailyEnabled: Bool = true
     var lowDailyMegabytes: Double = 100
 
+    // MARK: Patterns (v2.0.0)
+
+    /// Warns while the app is open when today runs well above the usual pace.
+    var unusualEnabled: Bool = true
+    /// Today must reach this many times the usual amount by now. 1.5, 2 or 3.
+    var unusualFactor: Double = 2
+
+    // MARK: Daily mobile budget (v2.0.0)
+
+    /// Warns once a day when today's mobile data reaches the budget.
+    var dailyBudgetEnabled: Bool = false
+    var dailyBudgetMegabytes: Double = 1_000
+
     // MARK: Quiet hours
 
     var quietEnabled: Bool = true
@@ -83,6 +96,11 @@ struct NotificationSettings: Codable, Equatable, Sendable {
         lowDailyEnabled = try container.decodeIfPresent(Bool.self, forKey: .lowDailyEnabled) ?? true
         lowDailyMegabytes = try container.decodeIfPresent(Double.self, forKey: .lowDailyMegabytes) ?? 100
 
+        unusualEnabled = try container.decodeIfPresent(Bool.self, forKey: .unusualEnabled) ?? true
+        unusualFactor = try container.decodeIfPresent(Double.self, forKey: .unusualFactor) ?? 2
+        dailyBudgetEnabled = try container.decodeIfPresent(Bool.self, forKey: .dailyBudgetEnabled) ?? false
+        dailyBudgetMegabytes = try container.decodeIfPresent(Double.self, forKey: .dailyBudgetMegabytes) ?? 1_000
+
         quietEnabled = try container.decodeIfPresent(Bool.self, forKey: .quietEnabled) ?? true
         quietStartHour = try container.decodeIfPresent(Int.self, forKey: .quietStartHour) ?? 22
         quietStartMinute = try container.decodeIfPresent(Int.self, forKey: .quietStartMinute) ?? 0
@@ -110,6 +128,8 @@ struct NotificationSettings: Codable, Equatable, Sendable {
         copy.quietEndHour = min(max(quietEndHour, 0), 23)
         copy.spikeMegabytesPerSecond = min(max(spikeMegabytesPerSecond, 0.1), 200)
         copy.lowDailyMegabytes = min(max(lowDailyMegabytes, 1), 5_000)
+        copy.unusualFactor = min(max(unusualFactor, 1.5), 3)
+        copy.dailyBudgetMegabytes = min(max(dailyBudgetMegabytes, 50), 100_000)
         return copy
     }
 

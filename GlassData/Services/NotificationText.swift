@@ -63,6 +63,17 @@ enum NotificationText {
          "Only \(ByteText.full(safeBytes)) a day left, with \(days(daysLeft)) in this period.")
     }
 
+    static func unusual(todayBytes: UInt64, usualBytes: UInt64, factor: Double) -> (String, String) {
+        let level = factor >= 3 ? "3×" : (factor >= 2 ? "2×" : "1.5×")
+        return ("Unusual data use today",
+                "You used \(ByteText.full(todayBytes)) so far today, about \(level) your usual \(ByteText.full(usualBytes)) by this time.")
+    }
+
+    static func dailyBudget(todayMobile: UInt64, budgetBytes: UInt64) -> (String, String) {
+        ("Daily data budget reached",
+         "You used \(ByteText.full(todayMobile)) of mobile data today, above your \(ByteText.full(budgetBytes)) daily budget.")
+    }
+
     static func test(remaining: UInt64?, cap: UInt64?, used: UInt64?) -> (String, String) {
         if let remaining, let cap {
             return ("GlassData test", "This is how an alert looks. \(ByteText.full(remaining)) left of \(ByteText.full(cap)).")

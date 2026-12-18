@@ -1,4 +1,4 @@
-name: Build unsigned IPA
+name: Build, test and release
 
 on:
   push:
@@ -12,10 +12,83 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build GlassData.ipa
+  test:
+    name: Unit tests
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Draw the app icons
+        run: python3 Tools/make_icon.py
+
+      - name: Draw the alert sounds
+        run: python3 Tools/make_sounds.py
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if device.get("isAvailable") and "iPhone" in device.get("name", ""):
+                      candidates.append((runtime, device["name"], device["udid"]))
+          if not candidates:
+              raise SystemExit("No available iPhone simulator")
+          candidates.sort(reverse=True)
+          print(candidates[0][2])
+          ')
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run the unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project GlassData.xcodeproj \
+            -scheme GlassData \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-test \
+            2>&1 | tee /tmp/xcodebuild-test.log
+
+      - name: Report test errors
+        if: failure()
+        run: |
+          set +e
+          LINES=$(grep -E "(error:|failed|TEST FAILED|Testing failed)" /tmp/xcodebuild-test.log | head -30 | sed 's/%/%25/g')
+          if [ -z "$LINES" ]; then
+            LINES=$(tail -n 30 /tmp/xcodebuild-test.log | sed 's/%/%25/g')
+          fi
+          printf '%s\n' "$LINES" | while IFS= read -r line; do
+            echo "::error title=Tests::$line"
+          done
+
+      - name: Upload the test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-test-log
+          path: /tmp/xcodebuild-test.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  build:
+    name: Build GlassData_v2.0.0.ipa
+    runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -44,17 +117,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            MARKETING_VERSION=1.6.0 \
-            CURRENT_PROJECT_VERSION=7 \
+            MARKETING_VERSION=2.0.0 \
+            CURRENT_PROJECT_VERSION=8 \
             build 2>&1 | tee /tmp/xcodebuild.log
 
       - name: Report build errors
         if: failure()
         run: |
           set +e
-          LINES=$(grep -E "(error:|BUILD FAILED|does not contain|cannot be found)" /tmp/xcodebuild.log | head -20 | sed 's/%/%25/g')
+          LINES=$(grep -E "(error:|BUILD FAILED|does not contain|cannot be found)" /tmp/xcodebuild.log | head -25 | sed 's/%/%25/g')
           if [ -z "$LINES" ]; then
-            LINES=$(tail -n 20 /tmp/xcodebuild.log | sed 's/%/%25/g')
+            LINES=$(tail -n 25 /tmp/xcodebuild.log | sed 's/%/%25/g')
           fi
           printf '%s\n' "$LINES" | while IFS= read -r line; do
             echo "::error title=Build::$line"
@@ -73,11 +146,12 @@ jobs:
           test -f "$APP_PATH/GlassDataSummary.wav"
           test -f "$APP_PATH/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers' "$APP_PATH/Info.plist"
-          rm -rf Payload GlassData-unsigned.ipa
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist"
+          rm -rf Payload GlassData_v2.0.0.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload GlassData-unsigned.ipa
-          SIZE=$(stat -f%z GlassData-unsigned.ipa)
+          ditto -c -k --sequesterRsrc --keepParent Payload GlassData_v2.0.0.ipa
+          SIZE=$(stat -f%z GlassData_v2.0.0.ipa)
           echo "IPA size in bytes: $SIZE"
           test "$SIZE" -gt 100000
           echo "ipa_bytes=$SIZE" >> "$GITHUB_OUTPUT"
@@ -86,7 +160,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GlassData-unsigned-ipa
-          path: GlassData-unsigned.ipa
+          path: GlassData_v2.0.0.ipa
           if-no-files-found: error
           retention-days: 90
 
@@ -97,29 +171,183 @@ jobs:
           name: xcodebuild-log
           path: /tmp/xcodebuild.log
           if-no-files-found: ignore
+          retention-days: 14
 
-      - name: Attach the IPA to a release
-        if: success()
+  screenshots:
+    name: Simulator screenshots
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Draw the app icons
+        run: python3 Tools/make_icon.py
+
+      - name: Draw the alert sounds
+        run: python3 Tools/make_sounds.py
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if device.get("isAvailable") and "iPhone" in device.get("name", ""):
+                      candidates.append((runtime, device["name"], device["udid"]))
+          if not candidates:
+              raise SystemExit("No available iPhone simulator")
+          candidates.sort(reverse=True)
+          print(candidates[0][2])
+          ')
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GlassData.xcodeproj \
+            -scheme GlassData \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-sim \
+            2>&1 | tee /tmp/xcodebuild-sim.log
+
+      - name: Report simulator build errors
+        if: failure()
+        run: |
+          set +e
+          LINES=$(grep -E "(error:|BUILD FAILED|cannot be found)" /tmp/xcodebuild-sim.log | head -25 | sed 's/%/%25/g')
+          if [ -z "$LINES" ]; then
+            LINES=$(tail -n 25 /tmp/xcodebuild-sim.log | sed 's/%/%25/g')
+          fi
+          printf '%s\n' "$LINES" | while IFS= read -r line; do
+            echo "::error title=Simulator build::$line"
+          done
+
+      - name: Launch the demo and take screenshots
+        run: |
+          set -euo pipefail
+          UDID="${{ steps.sim.outputs.udid }}"
+          BUNDLE="com.tyty97299.glassdata"
+          APP=$(find build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name 'GlassData.app' -print -quit)
+          echo "App bundle: $APP"
+          test -d "$APP"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          mkdir -p screenshots
+
+          shot() {
+            local name="$1"
+            shift
+            xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$BUNDLE" -glassdata.demo 1 "$@" >/dev/null
+            sleep 7
+            xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
+            test -s "screenshots/$name.png"
+          }
+
+          shot Data -glassdata.tab data
+          shot Stats -glassdata.tab stats
+          shot Insights -glassdata.tab insights
+          shot Settings -glassdata.tab settings
+          shot Notifications -glassdata.tab settings -glassdata.open notifications
+          ls -lh screenshots
+
+      - name: Upload the screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload the simulator log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-sim-log
+          path: /tmp/xcodebuild-sim.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release:
+    name: Publish v2.0.0
+    runs-on: ubuntu-latest
+    needs: [test, build, screenshots]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Download the IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: GlassData-unsigned-ipa
+          path: dist
+
+      - name: Download the screenshots
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: dist/screenshots
+
+      - name: List the release files
+        run: |
+          set -euo pipefail
+          ls -lh dist dist/screenshots
+          test -s dist/GlassData_v2.0.0.ipa
+          test -s dist/screenshots/Data.png
+          test -s dist/screenshots/Stats.png
+          test -s dist/screenshots/Insights.png
+          test -s dist/screenshots/Settings.png
+          test -s dist/screenshots/Notifications.png
+
+      - name: Attach the IPA and screenshots to the v2.0.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.0
-          name: GlassData 1.6 (unsigned)
+          tag_name: v2.0.0
+          name: GlassData 2.0.0 (unsigned)
           body: |
-            Unsigned GlassData build, made by GitHub Actions on a macOS runner.
+            Unsigned GlassData 2.0.0 build, made by GitHub Actions on a macOS runner.
+            The v1.6.0 release stays as it was.
 
-            1.6 fixes the notification permission. The app asks iOS once for alert
-            permission while it is on screen, so the system pop-up appears. Settings now
-            shows the true status: not asked, blocked, on, or quiet delivery. A new card
-            explains why no pop-up appeared and holds one button: Enable notifications
-            when iOS has not asked, or Open iPhone Settings when the answer was blocked.
-            When permission is granted, the limit warnings, the daily summary and quiet
-            hours are scheduled at once, with no relaunch. The counters, Diagnostics,
-            Statistics, background refresh, the widget, reset handling and the AI
-            Overview are unchanged.
+            What is new in 2.0.0:
+            - Insights tab with daily and weekly briefs, today against usual, predictions,
+              unusual days, and learning status.
+            - On-device patterns: weekday baselines, time-of-day profile, month comparison,
+              today and month forecasts. All from stored days and hours only.
+            - Apple Intelligence briefs through Foundation Models on iOS 26, with a plain
+              template fallback when Apple Intelligence is off or not supported. On-device
+              only: no cloud AI, no network calls for AI, no API keys.
+            - New charts on Statistics: weekly rhythm, time of day, last 30 days with a
+              7-day average, and the month pattern.
+            - Unusual-use alerts (1.5x, 2x or 3x your usual by this time) and an optional
+              daily mobile budget alert under Notifications.
+            - New "Today vs usual" Home Screen widget (small and medium).
+            - Hourly samples are kept for 35 days. Old saved data still loads.
+            - Unit tests run in CI, and simulator screenshots are attached below.
 
-            Install with Sideloadly or AltStore using your own Apple ID. The app
-            is not signed by Apple, so it cannot go on the App Store, and it must
-            be re-signed every 7 days with a free Apple ID.
-          files: GlassData-unsigned.ipa
+            Install with Sideloadly or AltStore using your own Apple ID. The app is not
+            signed by Apple, so it cannot go on the App Store, and it must be re-signed
+            every 7 days with a free Apple ID. A free Apple ID cannot use App Groups, so
+            the widgets show their "open the app" state until the app is signed with a
+            developer account that allows App Groups. Apple Intelligence briefs need an
+            iPhone that supports Apple Intelligence and iOS 26 with Apple Intelligence on.
+          files: |
+            dist/GlassData_v2.0.0.ipa
+            dist/screenshots/*.png
           make_latest: true
           fail_on_unmatched_files: true

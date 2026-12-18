@@ -26,6 +26,13 @@
 			remoteGlobalIDString = AABBCCDD0000000000000003;
 			remoteInfo = GlassDataWidget;
 		};
+		AABBCCDD0000000000000031 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AABBCCDD0000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AABBCCDD0000000000000002;
+			remoteInfo = GlassData;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -45,6 +52,7 @@
 /* Begin PBXFileReference section */
 		AABBCCDD0000000000000006 /* GlassData.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GlassData.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AABBCCDD0000000000000007 /* GlassDataWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GlassDataWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AABBCCDD0000000000000030 /* GlassDataTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GlassDataTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AABBCCDD000000000000001E /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		AABBCCDD0000000000000021 /* ByteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteText.swift; sourceTree = "<group>"; };
 		AABBCCDD0000000000000025 /* AdaptiveColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveColor.swift; sourceTree = "<group>"; };
@@ -60,6 +68,11 @@
 		AABBCCDD0000000000000009 /* GlassDataWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = GlassDataWidget;
+			sourceTree = "<group>";
+		};
+		AABBCCDD000000000000003A /* GlassDataTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GlassDataTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -79,6 +92,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AABBCCDD0000000000000032 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -88,6 +108,7 @@
 				AABBCCDD0000000000000008 /* GlassData */,
 				AABBCCDD0000000000000009 /* GlassDataWidget */,
 				AABBCCDD000000000000001D /* Shared */,
+				AABBCCDD000000000000003A /* GlassDataTests */,
 				AABBCCDD0000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -97,6 +118,7 @@
 			children = (
 				AABBCCDD0000000000000006 /* GlassData.app */,
 				AABBCCDD0000000000000007 /* GlassDataWidget.appex */,
+				AABBCCDD0000000000000030 /* GlassDataTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -157,6 +179,27 @@
 			productReference = AABBCCDD0000000000000007 /* GlassDataWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AABBCCDD0000000000000036 /* GlassDataTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AABBCCDD0000000000000037 /* Build configuration list for PBXNativeTarget "GlassDataTests" */;
+			buildPhases = (
+				AABBCCDD0000000000000034 /* Sources */,
+				AABBCCDD0000000000000032 /* Frameworks */,
+				AABBCCDD0000000000000033 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AABBCCDD0000000000000035 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AABBCCDD000000000000003A /* GlassDataTests */,
+			);
+			name = GlassDataTests;
+			productName = GlassDataTests;
+			productReference = AABBCCDD0000000000000030 /* GlassDataTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -172,6 +215,10 @@
 					};
 					AABBCCDD0000000000000003 = {
 						CreatedOnToolsVersion = 26.0;
+					};
+					AABBCCDD0000000000000036 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = AABBCCDD0000000000000002;
 					};
 				};
 			};
@@ -191,6 +238,7 @@
 			targets = (
 				AABBCCDD0000000000000002 /* GlassData */,
 				AABBCCDD0000000000000003 /* GlassDataWidget */,
+				AABBCCDD0000000000000036 /* GlassDataTests */,
 			);
 		};
 /* End PBXProject section */
@@ -204,6 +252,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AABBCCDD000000000000000F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AABBCCDD0000000000000033 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -235,6 +290,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AABBCCDD0000000000000034 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -242,6 +304,11 @@
 			isa = PBXTargetDependency;
 			target = AABBCCDD0000000000000003 /* GlassDataWidget */;
 			targetProxy = AABBCCDD000000000000001C /* PBXContainerItemProxy */;
+		};
+		AABBCCDD0000000000000035 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AABBCCDD0000000000000002 /* GlassData */;
+			targetProxy = AABBCCDD0000000000000031 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -313,7 +380,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassData.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/GlassData-Info.plist";
@@ -327,7 +394,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -343,7 +410,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassData.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/GlassData-Info.plist";
@@ -357,7 +424,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -372,7 +439,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassDataWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/GlassDataWidget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -380,7 +447,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -396,7 +463,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/GlassDataWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/GlassDataWidget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -404,13 +471,57 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		AABBCCDD0000000000000038 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GlassData.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GlassData";
+			};
+			name = Debug;
+		};
+		AABBCCDD0000000000000039 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tyty97299.glassdata.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GlassData.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GlassData";
 			};
 			name = Release;
 		};
@@ -440,6 +551,15 @@
 			buildConfigurations = (
 				AABBCCDD0000000000000017 /* Debug */,
 				AABBCCDD0000000000000018 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AABBCCDD0000000000000037 /* Build configuration list for PBXNativeTarget "GlassDataTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AABBCCDD0000000000000038 /* Debug */,
+				AABBCCDD0000000000000039 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

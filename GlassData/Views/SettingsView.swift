@@ -9,7 +9,7 @@ struct SettingsView: View {
     @State private var correctionDate = Date()
     @State private var showsResetConfirm = false
     @State private var showsDiagnostics = false
-    @State private var showsNotifications = false
+    @State private var showsNotifications = LaunchOptions.opensNotifications
     @State private var exportFile: ExportFile?
 
     private var scheduler: NotificationScheduler { .shared }
@@ -30,6 +30,7 @@ struct SettingsView: View {
                 trackingCard
                 themeCard
                 notificationsCard
+                aiCard
                 dataCard
                 diagnosticsCard
                 aboutCard
@@ -175,6 +176,43 @@ struct SettingsView: View {
         guard settings.isEnabled else { return "off" }
         guard settings.limitEnabled else { return "on" }
         return "\(settings.thresholds.count) limits"
+    }
+
+    private var aiCard: some View {
+        Card("Apple Intelligence") {
+            Toggle(isOn: Binding(get: { store.isAIEnabled },
+                                 set: { newValue in
+                                     store.setAIEnabled(newValue)
+                                     Haptics.tap()
+                                 })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("On-device briefs")
+                        .font(.subheadline.weight(.medium))
+                    Text("Use Apple's on-device model for the daily and weekly briefs. The model runs on this iPhone. No network, no cloud, no API key.")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Theme.accent)
+
+            Divider().overlay(Theme.hairline)
+
+            MetricRow(title: "Status",
+                      value: AppleBrief.status.label,
+                      systemImage: "sparkles",
+                      tint: AppleBrief.status.isAvailable ? Theme.accent : Theme.textSecondary)
+
+            Text(AppleBrief.status.detail)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("What the AI sees: \(BriefService.whatAISees)")
+                .font(.caption2)
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var dataCard: some View {
