@@ -35,6 +35,11 @@ final class BriefFactsTests: XCTestCase {
         XCTAssertTrue(facts.fallbackSummary.contains("Today you used"))
         XCTAssertTrue(facts.fallbackSuggestion.contains("Aim for about"))
         XCTAssertTrue(facts.fallbackSuggestion.contains("a day"))
+        // The daily brief keeps only its own facts: no weekly pattern line, no month line.
+        XCTAssertFalse(facts.fallbackSummary.contains("On Tuesdays"))
+        XCTAssertFalse(facts.fallbackSummary.contains("This month"))
+        XCTAssertFalse(facts.prompt.contains("On Tuesdays"))
+        XCTAssertFalse(facts.prompt.contains("Last 7 days"))
     }
 
     func testDailyFactsWithoutSummaryStillFallBack() {
@@ -59,6 +64,33 @@ final class BriefFactsTests: XCTestCase {
         XCTAssertEqual(facts.fallbackHeadline, "Your week in data")
         XCTAssertTrue(facts.fallbackSummary.contains("7 days"))
         XCTAssertFalse(facts.fallbackSuggestion.isEmpty)
+        // The weekly report keeps the pattern and month lines, but not the daily cap aim.
+        XCTAssertTrue(facts.fallbackSummary.contains("On Tuesdays"))
+        XCTAssertTrue(facts.fallbackSummary.contains("This month"))
+        XCTAssertFalse(facts.fallbackSuggestion.contains("Aim for about"))
+    }
+
+    func testDailyAndWeeklyFallbacksKeepTheirOwnFacts() {
+        let now = testDate(2026, 12, 23, 10, calendar: calendar)
+        let state = DemoData.makeState(now: now, calendar: calendar)
+        let patterns = UsagePatterns.analyze(state: state, now: now, calendar: calendar)
+        let summary = state.plan.flatMap { plan in
+            state.current.map { UsageMath.summary(period: $0, plan: plan, now: now, calendar: calendar) }
+        }
+        let daily = BriefFacts.make(kind: .daily, summary: summary, patterns: patterns, now: now, calendar: calendar)
+        let weekly = BriefFacts.make(kind: .weekly, summary: summary, patterns: patterns, now: now, calendar: calendar)
+
+        XCTAssertTrue(daily.fallbackSummary.contains("Today you used"))
+        XCTAssertTrue(daily.fallbackSummary.contains("prediction for today"))
+        XCTAssertFalse(daily.fallbackSummary.contains("Over the last 7 days"))
+        XCTAssertFalse(daily.fallbackSummary.contains("On Tuesdays"))
+        XCTAssertFalse(daily.fallbackSummary.contains("This month"))
+
+        XCTAssertTrue(weekly.fallbackSummary.contains("Over the last 7 days"))
+        XCTAssertTrue(weekly.fallbackSummary.contains("busiest day"))
+        XCTAssertFalse(weekly.fallbackSummary.contains("Today you used"))
+        XCTAssertFalse(weekly.fallbackSuggestion.contains("Aim for about"))
+        XCTAssertNotEqual(daily.fallbackSuggestion, weekly.fallbackSuggestion)
     }
 
     func testNotificationTextsForNewAlerts() {

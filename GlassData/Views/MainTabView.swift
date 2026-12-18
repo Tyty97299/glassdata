@@ -9,7 +9,7 @@ struct MainTabView: View {
                 .tag(0)
                 .tabItem { Label("Data", systemImage: "gauge.with.dots.needle.50percent") }
 
-            StatisticsView()
+            StatisticsView(selection: $selection)
                 .tag(1)
                 .tabItem { Label("Stats", systemImage: "chart.line.uptrend.xyaxis") }
 

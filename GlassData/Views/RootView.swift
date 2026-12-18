@@ -15,7 +15,9 @@ struct RootView: View {
             FluidBackground(intensity: store.backgroundIntensity)
 
             Group {
-                if store.isOnboardingComplete == false {
+                if let size = LaunchOptions.widgetPreviewSize {
+                    WidgetPreviewScreen(size: size)
+                } else if store.isOnboardingComplete == false {
                     OnboardingView()
                 } else if store.hasPlan == false {
                     SetupView()

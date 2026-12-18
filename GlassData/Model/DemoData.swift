@@ -26,6 +26,20 @@ enum LaunchOptions {
         value(after: "-glassdata.open") == "notifications"
     }
 
+    /// "patterns" or "bottom" for the Notifications screenshot runs.
+    static var notificationsScrollTarget: String? {
+        guard let target = value(after: "-glassdata.scroll"),
+              target == "patterns" || target == "bottom" else { return nil }
+        return target
+    }
+
+    /// "small" or "medium" for the widget preview screenshot runs.
+    static var widgetPreviewSize: String? {
+        guard let size = value(after: "-glassdata.widget"),
+              size == "small" || size == "medium" else { return nil }
+        return size
+    }
+
     private static func value(after flag: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else {

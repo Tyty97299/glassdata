@@ -19,7 +19,8 @@ account, no server.
 - History: day bars and a running-total line for this period, plus past periods.
 - Insights tab: daily and weekly briefs, today against usual, predictions for
   today, the next 7 days and this month, unusual days, pattern charts and a
-  learning status.
+  learning status. The full daily brief lives here only; Stats has a compact
+  one-line link that opens Insights.
 - On-device patterns (`UsagePatterns`): weekday baselines with sample counts and
   confidence, weekday vs weekend, an hour-of-day profile, month comparison, and
   unusual days. Sources are the stored daily totals and five weeks of hourly
@@ -71,17 +72,21 @@ xcodebuild test -project GlassData.xcodeproj -scheme GlassData \
 1. **test** — builds the app and runs `GlassDataTests` on an available iPhone
    simulator.
 2. **build** — builds an unsigned device app and packs `Payload/GlassData.app`
-   inside `GlassData_v2.0.0.ipa`.
+   inside `GlassData_v2.0.1.ipa`.
 3. **screenshots** — builds the app for the simulator, launches it with the
    simulator-only demo data, and takes screenshots of Data, Stats, Insights,
-   Settings and Notifications.
+   Settings, Notifications, the Patterns card, the bottom of Notifications, and
+   the Today vs usual widget in small and medium sizes.
 4. **release** — only on `main` after the first three pass. It attaches
-   `GlassData_v2.0.0.ipa` and the screenshots to the `v2.0.0` GitHub release.
-   The earlier v1.6.0 release is left as it was.
+   `GlassData_v2.0.1.ipa` and the screenshots to the `v2.0.1` GitHub release.
+   The earlier v2.0.0 and v1.6.0 releases are left as they were.
 
 The demo launch arguments (`-glassdata.demo 1`, `-glassdata.tab …`,
-`-glassdata.open notifications`) are read only by the screenshot job. The demo
-state is only built on the simulator.
+`-glassdata.open notifications`, `-glassdata.scroll patterns|bottom`,
+`-glassdata.widget small|medium`) are read only by the screenshot job. The demo
+state is only built on the simulator. The widget screenshots show the real
+widget view with sample data, because a simulator cannot add a widget to the
+Home Screen from the command line.
 
 ## Install
 

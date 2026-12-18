@@ -16,14 +16,28 @@ struct TodayWidget: Widget {
 }
 
 struct TodayWidgetView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var environmentFamily
     var entry: SnapshotEntry
+    /// Set only by the in-app preview screen, so a screenshot can show each size.
+    var familyOverride: WidgetFamily? = nil
+    /// In the app the widget background is drawn directly; on the Home Screen WidgetKit does it.
+    var previewMode: Bool = false
 
+    private var family: WidgetFamily { familyOverride ?? environmentFamily }
+
+    @ViewBuilder
     var body: some View {
-        content
-            .containerBackground(for: .widget) {
-                WidgetBackground()
-            }
+        if previewMode {
+            content
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(WidgetBackground())
+        } else {
+            content
+                .containerBackground(for: .widget) {
+                    WidgetBackground()
+                }
+        }
     }
 
     @ViewBuilder
@@ -160,6 +174,8 @@ struct TodayWidgetView: View {
                         .font(.caption2.weight(.bold))
                         .tracking(0.8)
                         .foregroundStyle(WidgetTheme.textSecondary.opacity(0.85))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     let parts = ByteText.split(predicted)
                     Text(parts.value)
                         .font(.system(size: 20, weight: .bold, design: .rounded))
@@ -171,7 +187,7 @@ struct TodayWidgetView: View {
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .foregroundStyle(WidgetTheme.accent)
                 }
-                .frame(maxWidth: 64, alignment: .trailing)
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .accessibilityElement(children: .ignore)
