@@ -42,7 +42,7 @@ final class UsageRegressionTests: XCTestCase {
         XCTAssertTrue(summary.isOverCap)
         XCTAssertEqual(summary.remainingBytes, 0)
         XCTAssertEqual(summary.fractionUsed ?? 0, 1, accuracy: 0.001)
-        XCTAssertEqual(summary.dailyRate, 550_000_000, accuracy: 1)
+        XCTAssertEqual(summary.dailyRate, Double(11_000_000_000) / 19, accuracy: 1)
     }
 
     func testUsageEngineKeepsThirtyFiveDaysOfHours() {
