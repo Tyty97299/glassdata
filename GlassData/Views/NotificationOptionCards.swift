@@ -46,7 +46,7 @@ struct NotificationOptionCards: View {
             NoteToggle(store: store,
                        title: "New period started",
                        subtitle: "A short note after the total resets.",
-                       keyPath: \.newPeriodStartedEnabled)
+                       keyPath: \.newPeriodEnabled)
         }
     }
 
