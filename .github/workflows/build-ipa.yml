@@ -86,7 +86,7 @@ jobs:
           retention-days: 14
 
   build:
-    name: Build GlassData_v2.0.0.ipa
+    name: Build GlassData_v2.0.1.ipa
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -117,8 +117,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            MARKETING_VERSION=2.0.0 \
-            CURRENT_PROJECT_VERSION=8 \
+            MARKETING_VERSION=2.0.1 \
+            CURRENT_PROJECT_VERSION=9 \
             build 2>&1 | tee /tmp/xcodebuild.log
 
       - name: Report build errors
@@ -147,11 +147,11 @@ jobs:
           test -f "$APP_PATH/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers' "$APP_PATH/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist"
-          rm -rf Payload GlassData_v2.0.0.ipa
+          rm -rf Payload GlassData_v2.0.1.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload GlassData_v2.0.0.ipa
-          SIZE=$(stat -f%z GlassData_v2.0.0.ipa)
+          ditto -c -k --sequesterRsrc --keepParent Payload GlassData_v2.0.1.ipa
+          SIZE=$(stat -f%z GlassData_v2.0.1.ipa)
           echo "IPA size in bytes: $SIZE"
           test "$SIZE" -gt 100000
           echo "ipa_bytes=$SIZE" >> "$GITHUB_OUTPUT"
@@ -160,7 +160,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GlassData-unsigned-ipa
-          path: GlassData_v2.0.0.ipa
+          path: GlassData_v2.0.1.ipa
           if-no-files-found: error
           retention-days: 90
 
@@ -267,6 +267,10 @@ jobs:
           shot Insights -glassdata.tab insights
           shot Settings -glassdata.tab settings
           shot Notifications -glassdata.tab settings -glassdata.open notifications
+          shot Patterns -glassdata.tab settings -glassdata.open notifications -glassdata.scroll patterns
+          shot NotificationsBottom -glassdata.tab settings -glassdata.open notifications -glassdata.scroll bottom
+          shot WidgetSmall -glassdata.widget small
+          shot WidgetMedium -glassdata.widget medium
           ls -lh screenshots
 
       - name: Upload the screenshots
@@ -287,7 +291,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: Publish v2.0.0
+    name: Publish v2.0.1
     runs-on: ubuntu-latest
     needs: [test, build, screenshots]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -308,37 +312,38 @@ jobs:
         run: |
           set -euo pipefail
           ls -lh dist dist/screenshots
-          test -s dist/GlassData_v2.0.0.ipa
+          test -s dist/GlassData_v2.0.1.ipa
           test -s dist/screenshots/Data.png
           test -s dist/screenshots/Stats.png
           test -s dist/screenshots/Insights.png
           test -s dist/screenshots/Settings.png
           test -s dist/screenshots/Notifications.png
+          test -s dist/screenshots/Patterns.png
+          test -s dist/screenshots/NotificationsBottom.png
+          test -s dist/screenshots/WidgetSmall.png
+          test -s dist/screenshots/WidgetMedium.png
 
-      - name: Attach the IPA and screenshots to the v2.0.0 release
+      - name: Attach the IPA and screenshots to the v2.0.1 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: GlassData 2.0.0 (unsigned)
+          tag_name: v2.0.1
+          name: GlassData 2.0.1 (unsigned)
           body: |
-            Unsigned GlassData 2.0.0 build, made by GitHub Actions on a macOS runner.
-            The v1.6.0 release stays as it was.
+            Unsigned GlassData 2.0.1 build, made by GitHub Actions on a macOS runner.
+            The v2.0.0 and v1.6.0 releases stay as they were.
 
-            What is new in 2.0.0:
-            - Insights tab with daily and weekly briefs, today against usual, predictions,
-              unusual days, and learning status.
-            - On-device patterns: weekday baselines, time-of-day profile, month comparison,
-              today and month forecasts. All from stored days and hours only.
-            - Apple Intelligence briefs through Foundation Models on iOS 26, with a plain
-              template fallback when Apple Intelligence is off or not supported. On-device
-              only: no cloud AI, no network calls for AI, no API keys.
-            - New charts on Statistics: weekly rhythm, time of day, last 30 days with a
-              7-day average, and the month pattern.
-            - Unusual-use alerts (1.5x, 2x or 3x your usual by this time) and an optional
-              daily mobile budget alert under Notifications.
-            - New "Today vs usual" Home Screen widget (small and medium).
-            - Hourly samples are kept for 35 days. Old saved data still loads.
-            - Unit tests run in CI, and simulator screenshots are attached below.
+            What changed in 2.0.1:
+            - The full daily brief now lives only on the Insights tab. Stats shows a
+              compact one-line link that opens Insights.
+            - The Daily Brief and Weekly Report no longer repeat the same sentences.
+              The daily brief keeps today against usual, the prediction and the pace to
+              the cap. The weekly report keeps the last 7 days, the comparison, the
+              busiest day, the weekday pattern and the month line.
+            - Percentage chips on the Notifications screen stay on one line and have
+              equal height.
+            - New screenshots: the Patterns card, the bottom of Notifications, and the
+              Today vs usual widget in small and medium sizes.
+            - Version 2.0.1, build 9. No new features.
 
             Install with Sideloadly or AltStore using your own Apple ID. The app is not
             signed by Apple, so it cannot go on the App Store, and it must be re-signed
@@ -347,7 +352,7 @@ jobs:
             developer account that allows App Groups. Apple Intelligence briefs need an
             iPhone that supports Apple Intelligence and iOS 26 with Apple Intelligence on.
           files: |
-            dist/GlassData_v2.0.0.ipa
+            dist/GlassData_v2.0.1.ipa
             dist/screenshots/*.png
           make_latest: true
           fail_on_unmatched_files: true
