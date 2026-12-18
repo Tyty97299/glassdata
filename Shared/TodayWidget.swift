@@ -16,14 +16,28 @@ struct TodayWidget: Widget {
 }
 
 struct TodayWidgetView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var environmentFamily
     var entry: SnapshotEntry
+    /// Set only by the in-app preview screen, so a screenshot can show each size.
+    var familyOverride: WidgetFamily? = nil
+    /// In the app the widget background is drawn directly; on the Home Screen WidgetKit does it.
+    var previewMode: Bool = false
 
+    private var family: WidgetFamily { familyOverride ?? environmentFamily }
+
+    @ViewBuilder
     var body: some View {
-        content
-            .containerBackground(for: .widget) {
-                WidgetBackground()
-            }
+        if previewMode {
+            content
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(WidgetBackground())
+        } else {
+            content
+                .containerBackground(for: .widget) {
+                    WidgetBackground()
+                }
+        }
     }
 
     @ViewBuilder

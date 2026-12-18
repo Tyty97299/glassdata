@@ -75,15 +75,6 @@ struct BriefFacts: Sendable {
             }
         }
 
-        for line in patterns.leadingLines {
-            facts.append(line)
-        }
-        let last7 = patterns.last30Days.suffix(7)
-        let last7Total = last7.reduce(UInt64(0)) { $0 &+ $1.totalBytes }
-        if last7Total > 0 {
-            facts.append("Last 7 days: \(ByteText.full(last7Total)) total.")
-        }
-
         let prompt = """
         Write a daily brief for the owner of this iPhone.
         Use only these figures:
@@ -116,18 +107,9 @@ struct BriefFacts: Sendable {
             }
         }
 
-        if let first = patterns.leadingLines.first {
-            sentences.append(first)
-        }
-        if let month = patterns.currentMonth {
-            sentences.append(month.summary)
-        }
-
         let suggestion: String
         if let summary, let safe = summary.safeDailyBytes {
             suggestion = "Aim for about \(ByteText.full(safe)) a day to stay inside the cap."
-        } else if let heaviest = patterns.weekdays.filter({ $0.sampleCount >= 2 && $0.meanBytes > 0 }).max(by: { $0.meanBytes < $1.meanBytes }) {
-            suggestion = "On \(plural(for: heaviest.weekday, calendar: calendar)) you usually use the most: about \(ByteText.full(heaviest.meanUInt64)). Keep an eye on those days."
         } else {
             suggestion = "Keep counting for a few more days to learn your usual pattern."
         }
@@ -213,9 +195,7 @@ struct BriefFacts: Sendable {
         }
 
         let suggestion: String
-        if let summary, let safe = summary.safeDailyBytes {
-            suggestion = "Aim for about \(ByteText.full(safe)) a day to stay inside the cap."
-        } else if patterns.leadingLines.first != nil {
+        if patterns.leadingLines.first != nil {
             suggestion = "Use this pattern to plan the week ahead."
         } else {
             suggestion = "Keep counting for a few more days to learn your usual week."
@@ -235,12 +215,6 @@ struct BriefFacts: Sendable {
         let index = weekday - 1
         guard symbols.indices.contains(index) else { return "day" }
         return symbols[index]
-    }
-
-    private static func plural(for weekday: Int, calendar: Calendar) -> String {
-        let value = name(for: weekday, calendar: calendar)
-        if value.hasSuffix("s") { return value }
-        return value + "s"
     }
 
     private static func shortDate(_ date: Date) -> String {
