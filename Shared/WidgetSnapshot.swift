@@ -11,6 +11,11 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var periodEnd: Date = Date()
     var dailyRateBytes: UInt64 = 0
     var updatedAt: Date = .distantPast
+    /// Today's total data, for the "Today vs usual" widget. Optional so old snapshots still load.
+    var todayBytes: UInt64? = nil
+    var todayUsualBytes: UInt64? = nil
+    var todayPredictedBytes: UInt64? = nil
+    var insightLine: String? = nil
 
     /// Both targets carry the App Group entitlement, so both see this store.
     static let appGroupID = "group.com.tyty97299.glassdata"
@@ -56,7 +61,11 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
             daysLeft: 9,
             periodEnd: Date().addingTimeInterval(9 * 86_400),
             dailyRateBytes: 1_240_000_000,
-            updatedAt: Date()
+            updatedAt: Date(),
+            todayBytes: 1_860_000_000,
+            todayUsualBytes: 1_240_000_000,
+            todayPredictedBytes: 1_320_000_000,
+            insightLine: "Running above your usual pace"
         )
     }
 }

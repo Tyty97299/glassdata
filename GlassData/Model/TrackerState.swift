@@ -36,8 +36,10 @@ struct TrackerState: Codable, Sendable {
 
     /// Today's per-minute traffic. Pruned when the day changes.
     var minutes: [MinuteSample] = []
-    /// Hourly rollup, kept for about 14 days.
+    /// Hourly rollup, kept for about 35 days for the pattern engine.
     var hours: [HourSample] = []
+    /// The owner's switch for the on-device Apple Intelligence briefs.
+    var aiEnabled: Bool = true
     /// How many counter reads the app has logged.
     var sampleCount: Int = 0
     /// Seconds the app has been open and reading.
@@ -62,7 +64,8 @@ struct TrackerState: Codable, Sendable {
          anchor: UsageAnchor? = nil,
          appearance: Appearance = .system,
          isOnboardingComplete: Bool = false,
-         installedAt: Date = Date()) {
+         installedAt: Date = Date(),
+         aiEnabled: Bool = true) {
         self.plan = plan
         self.current = current
         self.history = history
@@ -74,6 +77,7 @@ struct TrackerState: Codable, Sendable {
         self.appearance = appearance
         self.isOnboardingComplete = isOnboardingComplete
         self.installedAt = installedAt
+        self.aiEnabled = aiEnabled
     }
 
     /// Keys from versions before the Notifications screen, read once to keep the owner's choice.
@@ -114,6 +118,7 @@ struct TrackerState: Codable, Sendable {
         installedAt = try container.decodeIfPresent(Date.self, forKey: .installedAt) ?? Date()
         minutes = try container.decodeIfPresent([MinuteSample].self, forKey: .minutes) ?? []
         hours = try container.decodeIfPresent([HourSample].self, forKey: .hours) ?? []
+        aiEnabled = try container.decodeIfPresent(Bool.self, forKey: .aiEnabled) ?? true
         sampleCount = try container.decodeIfPresent(Int.self, forKey: .sampleCount) ?? 0
         foregroundSeconds = try container.decodeIfPresent(Double.self, forKey: .foregroundSeconds) ?? 0
         trackingStartedAt = try container.decodeIfPresent(Date.self, forKey: .trackingStartedAt)
@@ -129,7 +134,7 @@ struct TrackerState: Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case plan, current, history, lastReadings, lastReadAt, isTrackingEnabled
         case notifications, anchor, appearance, isOnboardingComplete, installedAt
-        case minutes, hours, sampleCount, foregroundSeconds, trackingStartedAt
+        case minutes, hours, aiEnabled, sampleCount, foregroundSeconds, trackingStartedAt
         case lifetimeMobile, lifetimeWifi, lifetimeReceived, lifetimeSent
         case peakRateBytesPerSecond, peakRateDay
     }
