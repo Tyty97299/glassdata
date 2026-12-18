@@ -75,6 +75,7 @@ final class BriefFactsTests: XCTestCase {
         XCTAssertTrue(budget.1.contains("1.2"))
     }
 
+    @MainActor
     func testWhatAISeesNoteIsPresent() {
         XCTAssertFalse(BriefService.whatAISees.isEmpty)
         XCTAssertFalse(AppleBrief.instructions.isEmpty)
