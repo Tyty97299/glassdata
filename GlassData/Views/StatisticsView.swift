@@ -11,6 +11,7 @@ struct StatisticsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Theme.Space.gutter) {
+                let patterns = store.patterns
                 header
 
                 if let stats {
@@ -23,6 +24,12 @@ struct StatisticsView: View {
 
                     SectionHeader(title: "Today")
                     TodayCard(stats: stats)
+
+                    SectionHeader(title: "Patterns")
+                    PatternWeekdayCard(patterns: patterns)
+                    PatternHourCard(patterns: patterns)
+                    PatternTrendCard(patterns: patterns)
+                    PatternMonthCard(patterns: patterns)
 
                     SectionHeader(title: "This period")
                     TotalsCard(stats: stats)

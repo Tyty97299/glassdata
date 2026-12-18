@@ -5,6 +5,7 @@ import SwiftUI
 struct GlassDataWidgetBundle: WidgetBundle {
     var body: some Widget {
         RemainingWidget()
+        TodayWidget()
         LockScreenWidget()
     }
 }

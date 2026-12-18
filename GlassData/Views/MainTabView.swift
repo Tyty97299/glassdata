@@ -17,8 +17,12 @@ struct MainTabView: View {
                 .tag(2)
                 .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
 
-            SettingsView()
+            InsightsView()
                 .tag(3)
+                .tabItem { Label("Insights", systemImage: "sparkles") }
+
+            SettingsView()
+                .tag(4)
                 .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
         }
     }
