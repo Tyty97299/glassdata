@@ -14,30 +14,38 @@ struct NotificationsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Theme.Space.gutter) {
-                    NotificationPermissionCard()
-                    masterCard
-                    limitCard
-                    if store.notifications.isEnabled {
-                        NotificationOptionCards(store: store)
-                        scheduleCard
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: Theme.Space.gutter) {
+                        NotificationPermissionCard()
+                        masterCard
+                        limitCard
+                        if store.notifications.isEnabled {
+                            NotificationOptionCards(store: store)
+                            scheduleCard.id("bottom")
+                        }
+                    }
+                    .padding(.horizontal, Theme.Space.screen)
+                    .padding(.vertical, Theme.Space.medium)
+                }
+                .scrollIndicators(.hidden)
+                .task {
+                    await scheduler.refreshAuthorization()
+                    await store.refreshNotifications()
+                    // Screenshot runs can open the sheet at the Patterns card or at the bottom.
+                    if let target = LaunchOptions.notificationsScrollTarget {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        proxy.scrollTo(target == "patterns" ? "patterns" : "bottom",
+                                       anchor: target == "patterns" ? .top : .bottom)
                     }
                 }
-                .padding(.horizontal, Theme.Space.screen)
-                .padding(.vertical, Theme.Space.medium)
             }
-            .scrollIndicators(.hidden)
             .navigationTitle("Notifications")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
-            }
-            .task {
-                await scheduler.refreshAuthorization()
-                await store.refreshNotifications()
             }
         }
     }
@@ -113,6 +121,8 @@ struct NotificationsView: View {
             Text("\(value)%")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             Button {
                 removeThreshold(value)
             } label: {
@@ -124,8 +134,8 @@ struct NotificationsView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Remove \(value) percent")
         }
-        .padding(.vertical, 8)
         .padding(.horizontal, 10)
+        .frame(height: 36)
         .chipSurface(cornerRadius: Theme.Radius.control)
     }
 

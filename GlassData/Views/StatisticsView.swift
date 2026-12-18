@@ -5,6 +5,7 @@ import Foundation
 /// the busiest and quietest day, the forecast, and two tables.
 struct StatisticsView: View {
     @Environment(UsageStore.self) private var store
+    @Binding var selection: Int
 
     private var stats: Statistics? { store.statistics }
 
@@ -15,7 +16,7 @@ struct StatisticsView: View {
                 header
 
                 if let stats {
-                    AIOverviewCard()
+                    AIOverviewLinkCard { selection = 3 }
 
                     SectionHeader(title: "Live")
                     SpeedCard(download: store.liveDownloadBytesPerSecond,

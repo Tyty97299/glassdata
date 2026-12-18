@@ -185,6 +185,7 @@ struct NotificationOptionCards: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .id("patterns")
     }
 
     // MARK: Quiet hours
