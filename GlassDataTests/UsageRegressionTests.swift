@@ -46,7 +46,7 @@ final class UsageRegressionTests: XCTestCase {
     }
 
     func testUsageEngineKeepsThirtyFiveDaysOfHours() {
-        let now = testDate(2026, 12, 23, 12, 0, calendar: calendar)
+        let now = testDate(2026, 12, 23, 12, calendar: calendar)
         let startDate = calendar.date(byAdding: .day, value: -10, to: now) ?? now
         let plan = Plan(cycle: .fixedDays, capGigabytes: 50, renewalDay: 1, fixedDayCount: 30, startDate: startDate)
         let window = PeriodCalculator.window(for: plan, at: now, calendar: calendar)
