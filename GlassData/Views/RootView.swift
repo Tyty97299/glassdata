@@ -4,7 +4,7 @@ struct RootView: View {
     @Environment(UsageStore.self) private var store
     @Environment(\.scenePhase) private var phase
 
-    @State private var tab = 0
+    @State private var tab = LaunchOptions.initialTabIndex
     @State private var showsPermissionPrompt = false
     @State private var hasAsked = false
 
@@ -28,6 +28,8 @@ struct RootView: View {
         .animation(.smooth(duration: 0.35), value: store.isOnboardingComplete)
         .animation(.smooth(duration: 0.35), value: store.hasPlan)
         .task(id: phase) {
+            // Screenshot runs and unit tests must never wait on the system permission pop-up.
+            guard LaunchOptions.isDemo == false, LaunchOptions.isRunningTests == false else { return }
             // The system pop-up can only appear from a screen that is on. Ask here, once.
             guard phase == .active else { return }
             await scheduler.refreshAuthorization()
